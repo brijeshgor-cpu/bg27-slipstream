@@ -14,7 +14,7 @@ const STAGE_LABEL = { FP1: 'Free Practice 1', FP2: 'Free Practice 2', FP3: 'Free
 function newsFeed(c, n = 6) {
   const items = c.world.news.slice(0, n);
   if (!items.length) return '';
-  return `<section class="section"><h3>Paddock news</h3><div class="newsfeed">${items.map((x) => `<div class="${x.teamId === c.playerTeamId ? 'me' : ''}">${esc(x.text)}</div>`).join('')}</div></section>`;
+  return `<section class="section card-news"><h3>Paddock news</h3><div class="newsfeed">${items.map((x) => `<div class="${x.teamId === c.playerTeamId ? 'me' : ''}" style="--team:${esc(teamById(x.teamId)?.color ?? 'var(--line)')}">${esc(x.text)}</div>`).join('')}</div></section>`;
 }
 
 const hm = { message: null };
@@ -25,7 +25,8 @@ function boardCard(c, ts, { compact = false } = {}) {
   if (!p) return '';
   const conf = Math.round(p.confidence);
   const mood = conf >= 60 ? 'The board is behind you.' : conf >= 40 ? 'The board is watching results closely.' : conf >= DISMISS_BELOW ? 'Your job is at risk: the board wants results against the target.' : 'The board has lost confidence.';
-  return `<div><div class="row between" style="font-size:13px"><span class="muted">Board confidence</span><span class="num">${conf} / 100</span></div>
+  const tone = conf >= 60 ? 'tone-good' : conf >= 40 ? 'tone-warn' : 'tone-bad';
+  return `<div class="${tone}"><div class="row between" style="font-size:13px"><span class="muted">Board confidence</span><span class="num tone-t">${conf} / 100</span></div>
     ${meter(conf, 100, { label: 'Board confidence' })}
     ${compact ? '' : `<p class="muted" style="font-size:13px;margin:6px 0 0">${mood} Your personal reputation: ${Math.round(p.reputation)}. Boards judge the constructors' result against their target (P${ts.expectation}), money and rule breaches; below ${DISMISS_BELOW} you are dismissed at the end of the season.</p>`}</div>`;
 }
@@ -86,10 +87,10 @@ function offseason() {
     ${champ ? `<div class="notice">Champions: <b>${esc(driverById(champ.driver).name)}</b> (${champ.driverPts} pts) and <b>${esc(teamById(champ.team).name)}</b> (${champ.teamPts} pts).</div>` : ''}
     <section class="section stack">
       <div class="grid stats">
-        <div class="stat"><span class="v">P${pos}</span><span class="k">Constructors'</span></div>
-        <div class="stat"><span class="v">P${ts.expectation}</span><span class="k">Board target</span></div>
-        <div class="stat"><span class="v">${money(ts.cash)}</span><span class="k">Cash</span></div>
-        <div class="stat"><span class="v">${Math.round(ts.reputation)}</span><span class="k">Team reputation</span></div>
+        <div class="stat c-drivers"><span class="v">P${pos}</span><span class="k">Constructors'</span></div>
+        <div class="stat c-target"><span class="v">P${ts.expectation}</span><span class="k">Board target</span></div>
+        <div class="stat c-money"><span class="v">${money(ts.cash)}</span><span class="k">Cash</span></div>
+        <div class="stat c-reputation"><span class="v">${Math.round(ts.reputation)}</span><span class="k">Team reputation</span></div>
       </div>
       <p class="muted" style="margin:0">${pos <= ts.expectation ? 'The board is pleased: you met or beat the target.' : `The board expected P${ts.expectation}. Expect questions if this continues.`} Prize money for P${pos} is paid when the new season starts.</p>
       ${boardCard(c, ts)}
@@ -137,38 +138,38 @@ export function render() {
     ${dilemmaCard(c)}
     ${newSeason ? `<div class="notice"><b>Season ${newSeason.season} champions:</b> ${esc(driverById(newSeason.driver).name)} (${newSeason.driverPts} pts) and ${esc(teamById(newSeason.team).name)} (${newSeason.teamPts} pts). <a href="#/career">See the season review</a></div>` : ''}
     <div class="grid two">
-      <section class="section stack">
+      <section class="section stack card-track" style="--team:${esc(t.color)}">
         <div class="mini-map">${circuitSvg(circuit)}</div>
         <div class="grid stats">
-          <div class="stat"><span class="v">${circuit.laps}</span><span class="k">Laps</span></div>
-          <div class="stat"><span class="v">${circuit.lengthKm.toFixed(2)}</span><span class="k">km per lap</span></div>
-          <div class="stat"><span class="v">#${fitRank}<span class="muted" style="font-size:15px"> of 10</span></span><span class="k">Car suited to track</span></div>
-          <div class="stat"><span class="v" style="display:flex;gap:6px;align-items:center">${rainy ? ICONS.rain : ICONS.sun}<span style="font-size:18px">${Math.round(circuit.rain * 100)}%</span></span><span class="k">Rain risk</span></div>
+          <div class="stat c-car"><span class="v">${circuit.laps}</span><span class="k">Laps</span></div>
+          <div class="stat c-setup"><span class="v">${circuit.lengthKm.toFixed(2)}</span><span class="k">km per lap</span></div>
+          <div class="stat ${fitRank <= 3 ? 'c-good' : fitRank <= 6 ? 'c-warn' : 'c-bad'}"><span class="v">#${fitRank}<span class="muted" style="font-size:15px"> of 10</span></span><span class="k">Car suited to track</span></div>
+          <div class="stat ${rainy ? 'c-rain' : 'c-sun'}"><span class="v" style="display:flex;gap:6px;align-items:center">${rainy ? ICONS.rain : ICONS.sun}<span style="font-size:18px">${Math.round(circuit.rain * 100)}%</span></span><span class="k">Rain risk</span></div>
         </div>
         <div class="row between"><span class="muted">Next: <b style="color:var(--text)">${STAGE_LABEL[ws.stage] ?? ws.stage}</b></span>
           <a class="btn primary" href="#/weekend">${ws.live ? 'Resume race' : 'Go to weekend'}</a></div>
       </section>
 
-      <section class="section stack">
+      <section class="section stack card-champ">
         <h3>Championship</h3>
         <div class="grid stats">
-          <div class="stat"><span class="v">P${tPos}</span><span class="k">Constructors'</span></div>
-          <div class="stat"><span class="v">${tPts}</span><span class="k">Points</span></div>
-          <div class="stat"><span class="v">P${t.expectation}</span><span class="k">Board target</span></div>
+          <div class="stat c-drivers"><span class="v">P${tPos}</span><span class="k">Constructors'</span></div>
+          <div class="stat c-money"><span class="v">${tPts}</span><span class="k">Points</span></div>
+          <div class="stat c-target"><span class="v">P${t.expectation}</span><span class="k">Board target</span></div>
         </div>
         <hr class="divider" style="margin:4px 0">
-        ${myDrivers.map((d) => `<div class="row between"><span><b>${esc(d.name)}</b> <span class="muted">· age ${d.age}</span></span>
-          <span class="num">P${dPos(d.id)} · ${st.drivers.find((x) => x.id === d.id)?.pts ?? 0} pts</span></div>`).join('')}
+        ${myDrivers.map((d) => `<div class="row between my-driver" style="--team:${esc(t.color)}"><span><b>${esc(d.name)}</b> <span class="muted">· age ${d.age}</span></span>
+          <span class="num"><b class="${dPos(d.id) <= 3 ? 'pos p' + dPos(d.id) : dPos(d.id) <= 10 ? 'pts-t' : ''}">P${dPos(d.id)}</b> · ${st.drivers.find((x) => x.id === d.id)?.pts ?? 0} pts</span></div>`).join('')}
         ${last ? `<hr class="divider" style="margin:4px 0"><div class="muted" style="font-size:13px">Last race: ${esc(getWorld().circuits.find((x) => x.id === last.circuitId).name)} — ${last.race.filter((r) => r.teamId === t.id).map((r) => `${esc(driverById(r.id).name.split(' ').pop())} ${r.pos ? `P${r.pos}` : 'DNF'}`).join(', ')}</div>` : ''}
       </section>
     </div>
 
     ${management(c, t)}
     ${newsFeed(c)}
-    <section class="section">
+    <section class="section card-stand">
       <div class="row between"><h3 style="margin:0">Drivers' standings</h3><a class="btn small ghost" href="#/career">Full standings</a></div>
       <table class="table" style="margin-top:10px"><tbody>
-        ${st.drivers.slice(0, 5).map((d, i) => `<tr class="${d.teamId === t.id ? 'me' : ''}"><td style="width:36px"><span class="pos">${i + 1}</span></td>
+        ${st.drivers.slice(0, 5).map((d, i) => `<tr class="${d.teamId === t.id ? 'me' : ''}"><td style="width:36px"><span class="pos${i < 3 ? ` p${i + 1}` : ''}">${i + 1}</span></td>
           <td class="name">${teamDot(teamById(d.teamId))}${esc(driverById(d.id).name)}</td><td class="r num">${d.pts}</td></tr>`).join('')}
       </tbody></table>
     </section>
@@ -179,17 +180,17 @@ function management(c, t) {
   const ts = teamState(c.world, t.id);
   const capM = cap(getWorld().regs);
   const low = teamDrivers(c.world, t.id).filter((d) => d.morale < 45);
-  return `<section class="section stack">
+  return `<section class="section stack card-team">
     <div class="row between"><h3 style="margin:0">Team</h3><span class="row" style="gap:6px"><a class="btn small ghost" href="#/factory">Factory</a><a class="btn small ghost" href="#/team">People</a></span></div>
     <div class="grid stats">
-      <div class="stat"><span class="v">${money(ts.cash)}</span><span class="k">Cash</span></div>
-      <div class="stat"><span class="v">${ts.projects.length}/${capacity(ts)}</span><span class="k">Projects running</span></div>
+      <div class="stat c-money"><span class="v">${money(ts.cash)}</span><span class="k">Cash</span></div>
+      <div class="stat c-factory"><span class="v">${ts.projects.length}/${capacity(ts)}</span><span class="k">Projects running</span></div>
     </div>
-    <div><div class="row between" style="font-size:13px"><span class="muted">Cost cap</span><span class="num">${money(ts.ledger.capSpend)} of ${money(capM)}</span></div>${meter(ts.ledger.capSpend, capM, { label: 'Cost cap' })}</div>
+    <div class="cap-meter"><div class="row between" style="font-size:13px"><span class="muted">Cost cap</span><span class="num">${money(ts.ledger.capSpend)} of ${money(capM)}</span></div>${meter(ts.ledger.capSpend, capM, { label: 'Cost cap' })}</div>
     ${boardCard(c, ts, { compact: true })}
     ${(ts.temp ?? []).map((e) => `<div class="notice">${esc(e.label)} (until after race ${e.until.round}).</div>`).join('')}
     ${researchOpen(c.world, c.season) ? `<div class="notice">New regulations arrive next season. Research for the new car is open in the Factory${ts.eraBank ? ` (banked so far: ${ts.eraBank.toFixed(1)})` : ''}.</div>` : ''}
-    ${!ts.projects.length ? '<div class="notice">No development running. Start a project in the Factory.</div>' : ''}
+    ${!ts.projects.length ? '<a class="notice notice-factory" href="#/factory">No development running. Start a project in the Factory →</a>' : ''}
     ${low.map((d) => `<div class="notice bad">${esc(d.name)} is unhappy (morale ${Math.round(d.morale)}).</div>`).join('')}
   </section>`;
 }

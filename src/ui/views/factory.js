@@ -28,6 +28,8 @@ const ATTR_LABEL = {
   braking: 'Braking', tyreMgmt: 'Tyre management', reliability: 'Reliability', cooling: 'Cooling', future: 'Next-year research',
 };
 const gainChips = (g, spread) => Object.entries(g).map(([k, v]) => `<span class="gain ${v < 0 ? 'neg' : ''}">${ATTR_LABEL[k]} ${delta(v)}${spread && v > 0 ? ` ±${(v * spread).toFixed(1)}` : ''}</span>`).join('');
+const ATTR_AREA = { downforce: 'aero', aero: 'efficiency', topSpeed: 'efficiency', power: 'power', mechGrip: 'chassis', braking: 'chassis', tyreMgmt: 'tyres', reliability: 'reliability', cooling: 'reliability', future: 'future' };
+const FAC_AREA = { windTunnel: 'aero', simulator: 'chassis', factory: 'power' };
 const levelBar = (l) => `<span class="level" aria-label="Level ${l} of 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= l ? 'on' : ''}"></i>`).join('')}</span>`;
 
 export function render() {
@@ -57,10 +59,10 @@ export function render() {
     <div><div class="eyebrow">Factory</div><h1>${esc(t.name)} car</h1><p class="muted" style="margin:0">${esc(t.philosophy ?? '')}</p></div>
     ${msg ? `<div class="notice ${msg.bad ? 'bad' : ''}" role="status">${esc(msg.text)}</div>` : ''}
 
-    <section class="section stack">
+    <section class="section stack card-cap">
       <div class="row between"><h3 style="margin:0">Cost cap · season ${c.season}</h3><span class="num">${money(ts.ledger.capSpend)} of ${money(capM)}</span></div>
       ${meter(ts.ledger.capSpend, capM, { committed, label: 'Cost cap usage' })}
-      <div class="kv">
+      <div class="kv cap-kv">
         <span>Committed running costs (rest of season)</span><span>${money(committed)}</span>
         <span>Available for development</span><span><b>${money(off ? 0 : devBudget(ts, regs, ctx.round, ROUNDS, teamDrivers(c.world, ts.id)))}</b></span>
         <span>Cash in the bank</span><span>${money(ts.cash)}</span>
@@ -69,8 +71,8 @@ export function render() {
       <p class="muted" style="font-size:12px;margin:0">Available = what fits under the cap and what cash allows after the rest of this season's salaries and running costs (keeping a small reserve). Inside the cap: staff, race operations, facility upkeep and development. Outside: driver salaries and facility construction. A breach is fined at twice the overspend and costs 10% of next year's aero testing.</p>
     </section>
 
-    <section class="section stack">
-      <div class="row between"><h3 style="margin:0">Development projects</h3><span class="badge">${ts.projects.length} of ${slots} slots</span></div>
+    <section class="section stack card-dev">
+      <div class="row between"><h3 style="margin:0">Development projects</h3><span class="badge slots-badge">${ts.projects.length} of ${slots} slots</span></div>
       ${ts.projects.length ? ts.projects.map((p) => `<div class="proj area-${p.area}">
         <div class="row between"><b>${esc(AREAS[p.area].label)} · ${esc(SIZES[p.size].label)}</b><span class="muted" style="font-size:13px">${p.roundsLeft} race${p.roundsLeft === 1 ? '' : 's'} to go</span></div>
         <div class="progress"><i style="width:${(1 - p.roundsLeft / p.rounds) * 100}%"></i></div>
@@ -80,12 +82,12 @@ export function render() {
       ${off ? '<div class="notice">Development resumes when the new season starts (the cost cap resets then).</div>' : newProject(ts, regs, ts.projects.length >= slots)}
     </section>
 
-    <section class="section stack">
+    <section class="section stack card-fac">
       <h3 style="margin:0">Facilities</h3>
       ${FACILITY_KEYS.map((f) => {
         const lvl = ts.facilities[f];
         const up = ts.upgrades.find((u) => u.facility === f);
-        return `<div class="row between" style="gap:12px;flex-wrap:wrap"><div><b>${esc(FACILITIES[f].label)}</b> ${levelBar(lvl)}<div class="muted" style="font-size:12px">${esc(FACILITIES[f].blurb)}</div></div>
+        return `<div class="row between fac-row area-${FAC_AREA[f] ?? 'power'}" style="gap:12px;flex-wrap:wrap"><div><b class="fac-t">${esc(FACILITIES[f].label)}</b> ${levelBar(lvl)}<div class="muted" style="font-size:12px">${esc(FACILITIES[f].blurb)}</div></div>
           ${up ? `<span class="badge">Level ${up.to} in ${up.roundsLeft} races</span>` : lvl >= 5 ? '<span class="badge good">Maximum</span>'
     : `<button class="btn small" data-act="upgrade" data-arg="${f}" ${ts.cash < upgradeCost(lvl) ? 'disabled' : ''}>Build level ${lvl + 1} · ${money(upgradeCost(lvl))}</button>`}</div>`;
       }).join('')}
@@ -93,20 +95,20 @@ export function render() {
     </section>
 
     <div class="grid two">
-      <section class="section stack" style="gap:10px"><h3>Car characteristics</h3>
-        ${Object.entries(ATTR_LABEL).filter(([k]) => Number.isFinite(t.car[k])).map(([k, l]) => attrBar(l, t.car[k])).join('')}
-        <p class="muted" style="font-size:12px;margin:0">Gains shrink as an attribute nears the technical limit, so a car far behind develops faster per dollar.</p>
+      <section class="section stack car-attrs" style="gap:10px"><h3>Car characteristics</h3>
+        ${Object.entries(ATTR_LABEL).filter(([k]) => Number.isFinite(t.car[k])).map(([k, l]) => `<div class="area-${ATTR_AREA[k]}">${attrBar(l, t.car[k])}</div>`).join('')}
+        <p class="muted" style="font-size:12px;margin:0">Colours match the Factory project that improves each one. Gains shrink as an attribute nears the technical limit, so a car far behind develops faster per dollar.</p>
       </section>
       <section class="section"><h3>Expected pace at ${esc(next.name)}</h3>
-        <table class="table"><tbody>${fits.map((f, i) => `<tr class="${f.t.id === t.id ? 'me' : ''}"><td style="width:30px"><span class="pos">${i + 1}</span></td>
+        <table class="table"><tbody>${fits.map((f, i) => `<tr class="${f.t.id === t.id ? 'me' : ''}"><td style="width:30px"><span class="pos${i < 3 ? ` p${i + 1}` : ''}">${i + 1}</span></td>
           <td class="name">${teamDot(f.t)}${esc(f.t.name)}</td><td class="r num">${i === 0 ? '—' : `+${((best - f.s) * 0.068 * next.baseLap / 90).toFixed(2)}s`}</td></tr>`).join('')}</tbody></table>
         <p class="muted" style="font-size:13px;margin:10px 0 0">Car only, before drivers, set-up and weekend form.</p></section>
     </div>
 
     <section class="section"><h3>Strongest and weakest circuits</h3>
       <div class="grid two">
-        <div>${cal.slice(0, 4).map((x) => `<div class="row between" style="padding:6px 0"><span>${esc(x.c.name)}</span><span class="badge good">#${x.rank}</span></div>`).join('')}</div>
-        <div>${cal.slice(-4).reverse().map((x) => `<div class="row between" style="padding:6px 0"><span>${esc(x.c.name)}</span><span class="badge bad">#${x.rank}</span></div>`).join('')}</div>
+        <div class="circ-list circ-good"><div class="circ-h">Best suited</div>${cal.slice(0, 4).map((x) => `<div class="row between" style="padding:6px 0"><span>${esc(x.c.name)}</span><span class="badge good">#${x.rank}</span></div>`).join('')}</div>
+        <div class="circ-list circ-bad"><div class="circ-h">Least suited</div>${cal.slice(-4).reverse().map((x) => `<div class="row between" style="padding:6px 0"><span>${esc(x.c.name)}</span><span class="badge bad">#${x.rank}</span></div>`).join('')}</div>
       </div></section>
 
     ${ts.devLog.length ? `<section class="section stack"><h3 style="margin:0">Recent results from the factory</h3>

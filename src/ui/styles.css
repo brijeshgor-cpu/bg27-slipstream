@@ -596,3 +596,39 @@ main > .stack > div:first-child > h1:not(.grad)::after { content: ""; display: b
 .legacy-card { border: 0; background: linear-gradient(135deg, color-mix(in srgb, #FFC933 22%, var(--surface-2)), color-mix(in srgb, #C25CFF 18%, var(--surface-2))); }
 .legacy-card b { color: var(--sec-career); }
 .legacy-card { flex-wrap: wrap; gap: 6px 12px; } .legacy-card > span:last-child { text-align: left !important; }
+
+/* ================================================================ Home & Factory colour */
+.stat.c-good { --c: var(--good); } .stat.c-warn { --c: var(--warn); } .stat.c-bad { --c: var(--bad); }
+.stat.c-rain { --c: var(--col-setup); } .stat.c-sun { --c: var(--col-money); } .stat.c-factory { --c: var(--sec-factory); }
+.stat[class*="c-"] .v svg { color: var(--c); }
+/* Cards with their own accent: coloured top edge and heading */
+.card-track { --c: var(--team, var(--sec-home)); } .card-champ { --c: var(--sec-career); } .card-team { --c: var(--sec-team); }
+.card-news { --c: var(--sec-weekend); } .card-stand { --c: var(--col-money); }
+.card-cap { --c: var(--col-money); } .card-dev { --c: var(--sec-factory); } .card-fac { --c: var(--col-facilities); }
+.car-attrs { --c: var(--sec-factory); }
+[class*="card-"].section, .car-attrs.section { border-top: 3px solid var(--c); }
+[class*="card-"].section h3, .car-attrs.section > h3 { color: var(--c); }
+.mini-map .track-inner { stroke: var(--team, var(--sec-home)); stroke-width: 3; }
+.mini-map .track { stroke: color-mix(in srgb, var(--team, var(--sec-home)) 25%, var(--line)); }
+.my-driver { border-left: 3px solid var(--team); padding-left: 10px; }
+.pts-t { color: var(--good); }
+.tone-good { --tone: var(--good); } .tone-warn { --tone: var(--warn); } .tone-bad { --tone: var(--bad); }
+[class*="tone-"] .meter i.used { background: var(--tone); } .tone-t { color: var(--tone); font-weight: 700; }
+.cap-meter .meter i.used, .card-cap .meter i.used { background: linear-gradient(90deg, var(--sec-factory), var(--col-car)); }
+.notice-factory { display: block; text-decoration: none; color: var(--text); border-color: var(--sec-factory); background: color-mix(in srgb, var(--sec-factory) 10%, var(--surface-2)); }
+.newsfeed div { border-left: 3px solid var(--team, var(--line)); }
+.newsfeed .me { border-left-color: var(--team, var(--accent)); background: color-mix(in srgb, var(--team, var(--accent)) 10%, var(--surface-2)); }
+/* Factory */
+.cap-kv > span:nth-child(2) { color: var(--area-power); } .cap-kv > span:nth-child(4) { color: var(--good); }
+.cap-kv > span:nth-child(6) { color: var(--col-money); } .cap-kv > span:nth-child(8) { color: var(--area-aero); }
+.slots-badge { color: var(--sec-factory); border-color: var(--sec-factory); }
+.fac-row { border-left: 3px solid var(--c); padding-left: 10px; }
+.fac-t { color: var(--c); } .fac-row .level i.on { background: var(--c); }
+.car-attrs [class*="area-"] .attr > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
+.car-attrs [class*="area-"] .attr > span:first-child::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--c); }
+.car-attrs [class*="area-"] .bar > i { background: var(--c); }
+.car-attrs [class*="area-"] .attr > .num { color: var(--c); font-weight: 700; }
+.circ-h { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+.circ-good .circ-h { color: var(--good); } .circ-bad .circ-h { color: var(--bad); }
+.circ-list > .row { border-left: 3px solid var(--cc); padding-left: 10px !important; margin: 4px 0; background: color-mix(in srgb, var(--cc) 7%, transparent); border-radius: 0 8px 8px 0; }
+.circ-good { --cc: var(--good); } .circ-bad { --cc: var(--bad); }
