@@ -13,6 +13,7 @@
 
 import { rand, gauss, P } from './rng.js';
 import { COMPOUNDS } from './regulations.js';
+import { USED_SOFT_LAPS } from './quali-plan.js';
 import {
   K, carDelta, driverDelta, lapSigma, wearRate, tyreLoss, wetPenalty, scale,
 } from './performance.js';
@@ -67,6 +68,8 @@ export class RaceEngine {
         overtakes: 0, lostPlaces: 0, controlled: this.options.playerTeamId === e.team.id,
         cmd: {}, pitThisLap: false, nextCompound: null, forcedPit: null,
         planRate: e.planRate ?? null,
+        // Qualifying plan carried into the race: set-up trim (tyre wear) and new Soft sets left.
+        trimWear: e.trimWear ?? 1, freshSoft: e.freshSoft ?? null,
         carDelta: carDelta(e.team.car, this.circuit) + (e.form?.car ?? 0),
         // Race-day form: set-ups trade one-lap pace against long-run pace, so race pace does not
         // simply mirror qualifying (seeded per car and race).
@@ -85,7 +88,7 @@ export class RaceEngine {
       car.t = gp * 0.22; // staggered grid: distance behind the line
     });
     for (const car of this.cars) {
-      car.rate = wearRate(car.car, car.driver, this.circuit, this.trackTemp);
+      car.rate = wearRate(car.car, car.driver, this.circuit, this.trackTemp) * car.trimWear;
       if (this.wetness > 0.2) {
         car.compound = this.wetness > 0.7 ? 'W' : 'I';
         car.plan = { stops: [] };
@@ -103,6 +106,7 @@ export class RaceEngine {
         car.strategy = { seq: chosen.seq, stops: chosen.stops.map((s) => s.lap) };
         if (car.controlled) car.strategyOptions = opts.slice(0, 4);
       }
+      this.fitTyre(car, car.compound);
       car.stints.push({ compound: car.compound, from: 0, to: null });
     }
     if (this.wetness > 0.6 && regs.safetyCar) {
@@ -193,8 +197,15 @@ export class RaceEngine {
         const auto = this.options.autoEngineer !== false;
         if (d.pit && (auto || d.reason === 'planned stop' || d.reason === 'tyres finished')) {
           car.pitThisLap = true; car.nextCompound = d.compound; car.pitReason = d.reason;
-        } else if (d.pit) {
-          this.emit('engineer', { car: car.id, message: `${car.driver.name}: box for ${COMPOUNDS[d.compound]?.name ?? 'new tyres'}? (${d.reason})`, compound: d.compound, significant: true });
+        } else if (d.pit && (car.lastCall?.compound !== d.compound || lap - car.lastCall.lap >= 3)) {
+          // Ask once, then again every few laps while the case still stands (not every lap).
+          car.lastCall = { compound: d.compound, lap };
+          const wx = d.reason === 'weather' && d.info ? weatherCall(car, d.info) : null;
+          this.emit('engineer', {
+            car: car.id, compound: d.compound, significant: true,
+            message: `${car.driver.name}: box for ${COMPOUNDS[d.compound]?.name ?? 'new tyres'}? (${d.reason})`,
+            ...(wx ?? {}),
+          });
         }
         for (const a of d.advice) if (rand(seed, P.AI, car.idx, lap, 99) < 0.25) this.emit('engineer', { car: car.id, message: `${car.driver.name}: ${a}` });
         car.mode = car.cmd.mode ?? d.mode;
@@ -421,6 +432,7 @@ export class RaceEngine {
     car.used.add(to);
     if (!COMPOUNDS[to].dry) this.ruleWaived = this.ruleWaived || this.wetness > 0.15;
     car.wear = 0;
+    this.fitTyre(car, to);
     car.tyreAge = 0;
     car.stops++;
     car.lastPitLap = lap;
@@ -661,6 +673,13 @@ export class RaceEngine {
     }
   }
 
+  /** A Soft set comes from the allocation: new while any are left, else a used qualifying set. */
+  fitTyre(car, compound) {
+    if (compound !== 'S' || car.freshSoft == null) return;
+    if (car.freshSoft > 0) car.freshSoft--;
+    else car.wear = USED_SOFT_LAPS * car.rate;
+  }
+
   redFlag(lap, car) {
     this.stats.redFlags++;
     this.emit('red_flag', { message: `RED FLAG${car ? ` after ${car.driver.name}'s accident` : ''}. Session suspended.`, significant: true });
@@ -673,7 +692,7 @@ export class RaceEngine {
         const to = this.wetness > 0.25 ? (this.wetness > 0.72 ? 'W' : 'I') : this.emergencyCompound(x, lap);
         x.compound = to;
         x.used.add(to);
-        x.wear = 0; x.tyreAge = 1; x.damage = 0;
+        x.wear = 0; this.fitTyre(x, to); x.tyreAge = 1; x.damage = 0;
         x.stints[x.stints.length - 1].to = lap;
         x.stints.push({ compound: to, from: lap, to: null });
         replan(x, this, lap);
@@ -707,7 +726,7 @@ export class RaceEngine {
         lapsDown: gap > leadLap ? Math.floor(gap / leadLap) : 0,
         interval: i ? +(x.t - r[i - 1].t).toFixed(3) : 0, lastLap: +(x.lastLap || 0).toFixed(3),
         bestLap: Number.isFinite(x.bestLap) ? +x.bestLap.toFixed(3) : null,
-        compound: x.compound, tyreAge: x.tyreAge, wear: +(x.wear / COMPOUNDS[x.compound].life).toFixed(3),
+        compound: x.compound, tyreAge: x.tyreAge, freshSoft: x.freshSoft, wear: +(x.wear / COMPOUNDS[x.compound].life).toFixed(3),
         mode: x.mode, stops: x.stops, nextStop: x.plan.stops[0] ?? null, penalty: x.penalty,
         damage: +x.damage.toFixed(2), status: 'running', controlled: x.controlled, grid: x.gridPos,
         pitted: x.lastPitLap === this.lap,
@@ -785,6 +804,38 @@ export class RaceEngine {
 }
 
 /** Run a race to completion. */
+/**
+ * A weather call as the team principal hears it: the driver's feel for the track, then the
+ * engineer's numbers (wetness now and soon, time per lap, how fast the stop pays back).
+ */
+export function weatherCall(car, info) {
+  const pct = (x) => `${Math.round(x * 100)}%`;
+  const from = COMPOUNDS[info.from], to = COMPOUNDS[info.to];
+  const rising = info.wetSoon > info.wet + 0.03 || info.rainSoon > 0.6;
+  const easing = info.wetSoon < info.wet - 0.03 || (info.rainSoon < 0.3 && info.wet > 0);
+  let quote;
+  if (from.dry && !to.dry) {
+    quote = info.wet < 0.12 ? 'Rain\'s starting, I can feel the grip going on these slicks.'
+      : info.wet < 0.35 ? 'It\'s slippery out here, I\'m sliding everywhere on slicks.'
+        : 'It\'s undriveable on slicks, I\'m aquaplaning on the straights!';
+  } else if (!from.dry && to.dry) {
+    quote = info.wet < 0.15 ? 'There\'s a proper dry line now, these tyres are overheating.' : 'A dry line is forming, it\'s drying fast.';
+  } else if (info.from === 'I' && info.to === 'W') {
+    quote = 'The inters can\'t clear the water any more, it\'s getting heavier.';
+  } else if (info.from === 'W' && info.to === 'I') {
+    quote = 'The rain\'s easing. The wets are too slow now and they\'re overheating.';
+  } else quote = 'Conditions are changing.';
+  const name = car.driver.name.split(' ').slice(-1)[0];
+  const trend = rising ? `getting wetter (about ${pct(info.wetSoon)} in the next few laps)` : easing ? `drying (about ${pct(info.wetSoon)} in the next few laps)` : 'holding steady';
+  const payback = info.perLap > 0.05 ? Math.ceil(info.pitLoss / info.perLap) : null;
+  const facts = [
+    `Track ${pct(info.wet)} wet, ${trend}. Rain in the next 4 laps: ${pct(info.rainSoon)}.`,
+    `${to.name}s are ~${info.perLap.toFixed(1)}s a lap quicker than ${from.name}s over the next few laps.`,
+    `A stop costs ~${Math.round(info.pitLoss)}s${payback ? `: it pays back in about ${payback} lap${payback > 1 ? 's' : ''}` : ''}.`,
+  ];
+  return { quote: `${name}: "${quote}"`, facts };
+}
+
 export function simulateRace(cfg) {
   const e = new RaceEngine(cfg);
   while (!e.finished) e.step();

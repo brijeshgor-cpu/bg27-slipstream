@@ -4,11 +4,12 @@ import {
 } from '../components.js';
 import {
   PROGRAMMES, SESSIONS, FORMATS, KINDS, practiceCount, kindLaps, runPractice, skipPractice, runQualifying,
-  raceBriefing, raceConfig, finishRace, continueFrom, autoComplete, insights,
+  raceBriefing, raceConfig, finishRace, continueFrom, autoComplete, insights, kindRegs,
 } from '../../sim/weekend-session.js';
 import { COMPOUNDS } from '../../sim/regulations.js';
 import { strategyReplay } from '../../sim/counterfactual.js';
 import * as live from '../live-race.js';
+import { TRIM, APPROACH, RUNS, Q1_TYRE, SOFT_SETS, USED_SOFT_LAPS, planFor, softUse } from '../../sim/quali-plan.js';
 import * as qlive from '../quali-live.js';
 import { openArea } from './factory.js';
 import { navigate, renderMain } from '../app.js';
@@ -252,6 +253,39 @@ function timesheet(rows, best, start = 1) {
 }
 
 // ------------------------------------------------------------------ Qualifying
+const QP_ROWS = [
+  ['trim', 'Car trim', TRIM, ['quali', 'balanced', 'race']],
+  ['q1Tyre', 'Q1 tyre', Q1_TYRE, ['S', 'M']],
+  ['runs', 'Run plan', RUNS, ['two', 'one']],
+  ['approach', 'Approach', APPROACH, ['safe', 'normal', 'allout']],
+];
+
+/** Pre-qualifying decisions per driver, with the Soft sets each plan leaves for the race. */
+function qualiPlanCard(kind, wet) {
+  const w = ws();
+  const segs = kindRegs(w, W(), C(), kind).qualifying.segments;
+  const alloc = SOFT_SETS[kind] ?? SOFT_SETS.gp;
+  const pre = kind === 'sprint' ? 'SQ' : 'Q';
+  const drivers = W().drivers.filter((d) => d.teamId === myTeam());
+  return `<section class="section stack qplan">
+    <div class="row between"><h3 style="margin:0">Qualifying plan</h3><span class="badge soft-badge">${alloc} new Soft sets each</span></div>
+    <p class="muted" style="margin:0;font-size:13px">Every ${pre} run on Softs uses a set. Sets you don't use are <b>new for the ${kind === 'sprint' ? 'sprint' : 'race'}</b>; after that, Soft stints start on used sets with about ${Math.round(USED_SOFT_LAPS)} laps of wear.${wet ? ' <b>Wet session expected:</b> cars will run Intermediates, so the Q1 tyre choice and Soft sets may not come into play.' : ''}</p>
+    ${drivers.map((d) => {
+    const plan = planFor(w.qplan?.[d.id]);
+    const use = softUse(plan, segs, alloc);
+    return `<div class="qp-driver" style="--team:${esc(teamById(d.teamId).color)}">
+      <div class="row between"><b>${esc(d.name)}</b><span class="qp-sets">Softs used if you reach ${pre}3: <b>${use.used}</b> · new for the race: <b class="${use.fresh ? 'good-t' : 'warn-t'}">${use.fresh}</b></span></div>
+      ${QP_ROWS.map(([key, label, table, opts]) => {
+    if (key === 'runs' && segs.every((x) => x.runs < 2)) return '';
+    return `<div class="qp-row"><span class="qp-k">${label}</span>
+        <div class="seg qp-${key}">${opts.map((o) => `<button class="qv-${o}" data-act="qplan" data-arg="${d.id}:${key}:${o}" aria-pressed="${plan[key] === o}" title="${esc(table[o].blurb)}">${esc(table[o].label)}</button>`).join('')}</div>
+        <span class="qp-help">${esc(table[plan[key]].blurb)}</span></div>`;
+  }).join('')}
+    </div>`;
+  }).join('')}
+  </section>`;
+}
+
 function qualiView(kind) {
   const w = ws();
   const K = KINDS[kind];
@@ -262,7 +296,7 @@ function qualiView(kind) {
   if (!w[K.quali]) {
     const pp = last ? pacePicture(last.insights) : null;
     return `
-    ${coach('quali', 'How qualifying works', `Qualifying sets the starting grid. All 20 cars run in <b>${pre}1</b>; the slowest five are knocked out and start P16–P20. <b>${pre}2</b> knocks out five more (P11–P15). The top ten fight for pole in <b>${pre}3</b>. You watch it live: your pace comes from the car, the set-up work and what you learned in practice.`)}
+    ${coach('quali', 'How qualifying works', `Qualifying sets the starting grid. All 20 cars run in <b>${pre}1</b>; the slowest five are knocked out and start P16–P20. <b>${pre}2</b> knocks out five more (P11–P15). The top ten fight for pole in <b>${pre}3</b>. You watch it live: your pace comes from the car, the set-up work and what you learned in practice. Set each driver's <b>qualifying plan</b> first: every run on Softs uses one of their Soft sets, and sets you save are new for the race.`)}
     ${last ? learnedCard(last, pre) : ''}
     <section class="section stack">
       <h2 style="margin:0">${K.qLabel}</h2>
@@ -271,9 +305,10 @@ function qualiView(kind) {
     : 'Q1 (18 min, slowest five out) · Q2 (15 min, slowest five out) · Q3 (12 min, top ten shoot-out for pole).'}</p>
       ${pp ? `<p style="margin:0">Practice points to a grid slot around <b>P${pp.gridFrom}–P${pp.gridTo}</b>.</p>` : ''}
       ${wet ? `<span class="badge warn">${ICONS.rain} Wet conditions expected</span>` : '<span class="badge">Dry conditions expected</span>'}
-      <div class="row"><button class="btn primary" data-act="runQ" data-arg="${kind}">Watch ${sprint ? 'Sprint Qualifying' : 'qualifying'}</button>
-        <button class="btn ghost" data-act="runQ" data-arg="${kind}" data-instant="1">Result only</button></div>
-    </section>${simCard()}${last ? practiceResults(last) : ''}`;
+    </section>
+    ${qualiPlanCard(kind, wet)}
+    <section class="section"><div class="row"><button class="btn primary" data-act="runQ" data-arg="${kind}">Watch ${sprint ? 'Sprint Qualifying' : 'qualifying'}</button>
+        <button class="btn ghost" data-act="runQ" data-arg="${kind}" data-instant="1">Result only</button></div></section>${simCard()}${last ? practiceResults(last) : ''}`;
   }
   if (ui.qLive?.kind === kind && ui.qLive.round === w.round) return '<div id="ql-root"></div>';
   const q = w[K.quali];
@@ -320,6 +355,9 @@ function qualiSummary(q, mine, last, outIn, sprint) {
     if (mineT == null) return `<li><b>${name}</b> was out in ${seg.name} with no time${inc ? ` (${esc(inc.message.replace(/^.*?(crashes|aborts|lap deleted)/, '$1'))})` : ''}.</li>`;
     return `<li><b>${name}</b> was out in ${seg.name}, <b>${(mineT - cutRow.time).toFixed(3)}s</b> short of ${q.segments[si + 1].name}${cutRow ? ` (${esc(surname(cutRow.id))} was last through)` : ''}${inc ? `. ${esc(inc.message)}` : ''}.</li>`;
   });
+  if (q.tyres) {
+    lines.push(`<li><b>Soft sets for the ${sprint ? 'sprint' : 'race'}:</b> ${mine.map((m) => `${esc(surname(m.id))} has <b class="${q.tyres[m.id]?.fresh ? 'good-t' : 'warn-t'}">${q.tyres[m.id]?.fresh ?? 0} new</b>`).join(', ')} (of ${q.softSets}). Used sets start a stint with some wear.</li>`);
+  }
   if (last) {
     const pp = pacePicture(last.insights);
     const best = Math.min(...mine.map((m) => m.pos));
@@ -371,8 +409,10 @@ function briefingView(kind) {
   </section>
   ${b.drivers.map((d) => {
     const sel = w[K.choices]?.[d.driverId] ?? d.recommended;
+    const fresh = w[K.quali]?.tyres?.[d.driverId]?.fresh;
+    const softStints = (o) => [...(o.seq ?? '')].filter((x) => x === 'S').length;
     return `<section class="section stack">
-      <div class="row between"><h2 style="margin:0">${esc(driverById(d.driverId).name)}</h2><span class="badge">Grid P${d.grid}</span></div>
+      <div class="row between"><h2 style="margin:0">${esc(driverById(d.driverId).name)}</h2><span class="row" style="gap:6px">${fresh != null && !b.wetStart ? `<span class="badge soft-badge" title="New Soft sets left after qualifying">${fresh} new Soft${fresh === 1 ? '' : 's'}</span>` : ''}<span class="badge">Grid P${d.grid}</span></span></div>
       <div class="choices">${d.options.map((o, i) => `
         <button class="choice" data-act="pick" data-kind="${kind}" data-driver="${d.driverId}" data-arg="${i}" aria-pressed="${sel === i}">
           <span class="row between"><span class="t">${o.stops.length}-stop · ${o.seq.split('').map((x) => COMPOUNDS[x].name).join(' → ')}</span>
@@ -380,6 +420,7 @@ function briefingView(kind) {
           ${stintTimeline(planStints(o, laps), laps)}
           <span class="d">${o.stops.length ? `Stops: lap ${o.stops.map((s) => `${Math.max(1, s.lap - 2)}–${s.lap + 2}`).join(', ')}` : 'No stop'} · ${o.delta === 0 ? 'Fastest on paper' : `+${o.delta.toFixed(1)}s on paper`} · est. ${raceTime(o.predictedTime)}</span>
           ${o.risk.notes.length ? `<span class="d warn">${o.risk.notes.map(esc).join(' · ')}</span>` : ''}
+          ${fresh != null && !b.wetStart && softStints(o) > fresh ? `<span class="d warn">${softStints(o) - fresh} Soft stint${softStints(o) - fresh > 1 ? 's' : ''} on a used set (about ${Math.round(USED_SOFT_LAPS)} laps of wear already)</span>` : ''}
         </button>`).join('')}</div>
     </section>`;
   }).join('')}
@@ -497,6 +538,13 @@ function verdict(out) {
 
 // ------------------------------------------------------------------ Actions
 export const actions = {
+  qplan: (el) => {
+    const [id, key, val] = el.dataset.arg.split(':');
+    const w = ws();
+    w.qplan = w.qplan ?? {};
+    w.qplan[id] = { ...planFor(w.qplan[id]), [key]: val };
+    save();
+  },
   replay: (el) => {
     const w = ws();
     const kind = el.dataset.kind;

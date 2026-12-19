@@ -187,7 +187,7 @@ function eventHtml(c, e) {
   const accept = e.type === 'engineer' && e.compound && mine && !e.handled && !c.done
     ? `<div class="actions"><button class="btn small primary" data-live="accept" data-ev="${idx}" data-driver="${e.car}" data-arg="${e.compound}">Box for ${COMPOUNDS[e.compound].name}</button><button class="btn small ghost" data-live="dismiss" data-ev="${idx}">Stay out</button></div>` : '';
   const tag = EV_TAG[e.type] ?? (e.type === 'incident' && e.kind ? 'INCIDENT' : null);
-  return `<div class="ev ${cls} t-${e.type} ${e.significant || mine ? 'sig' : ''} ${mine ? 'mine' : ''}" data-evi="${idx}"><span class="l">L${e.lap}</span><span>${tag ? `<span class="evtag">${tag}</span>` : ''}<span class="m">${esc(e.message)}</span>${accept}</span></div>`;
+  return `<div class="ev ${cls} t-${e.type} ${e.significant || mine ? 'sig' : ''} ${mine ? 'mine' : ''}" data-evi="${idx}"><span class="l">L${e.lap}</span><span>${tag ? `<span class="evtag">${tag}</span>` : ''}<span class="m">${esc(e.message)}</span>${e.quote ? `<span class="radio-q">${esc(e.quote)}</span>` : ''}${e.facts?.length ? `<span class="radio-f">${e.facts.map((f) => `<span>${esc(f)}</span>`).join('')}</span>` : ''}${accept}</span></div>`;
 }
 
 const EV_TAG = {
@@ -390,6 +390,17 @@ function driverCard(c, snap, id) {
   };
   const wcls = wear > 1 ? 'bad' : wear > 0.75 ? 'warn' : 'good';
   const toGo = nextLap ? Math.max(0, nextLap - snap.lap) : 0;
+  // Safety car / VSC: a stop is cheaper. Where would the car rejoin if it boxed this lap?
+  let scRow = '';
+  if (neutral && !pend && !c.done && snap.lap < c.totalLaps - 2) {
+    const full = c.circuit.pitLoss;
+    const loss = full * (neutral === 'SC' ? 0.5 : 0.55);
+    const lost = running.filter((y) => y.pos > x.pos && y.t - x.t < loss).length;
+    const label = neutral === 'SC' ? 'Safety car' : 'VSC';
+    scRow = `<div class="dc-sc ${lost ? 'cost' : 'free'}">
+      <span><b>${label}:</b> a stop costs ~${Math.round(loss)}s, not ~${Math.round(full)}s. Box now: rejoin <b>P${x.pos + lost}</b> ${lost ? `<span class="bad-t">(lose ${lost} place${lost > 1 ? 's' : ''})</span>` : '<span class="good-t">(no places lost)</span>'}</span>
+      <button class="btn small ${lost ? '' : 'primary'}" data-live="box" data-driver="${id}">Box for ${tyre(sel)}</button></div>`;
+  }
   const pitInfo = pend
     ? `<b class="accent">Boxing end of lap ${pend.lap}</b> for ${tyre(pend.compound)}`
     : nextLap ? `<span class="muted">Pit</span><button class="btn small nudge" data-live="plan" data-driver="${id}" data-arg="-1" aria-label="Pit a lap earlier">‹</button><b class="num" title="${toGo} laps to go">L${nextLap}</b><button class="btn small nudge" data-live="plan" data-driver="${id}" data-arg="1" aria-label="Pit a lap later">›</button>${x.nextStop.compound ? tyre(x.nextStop.compound) : ''}` : '<span class="muted">No stop planned</span>';
@@ -404,9 +415,10 @@ function driverCard(c, snap, id) {
       <div><span class="dc-k behind">Behind</span>${rel(behind, false)}</div>
     </div>
     <div class="seg dc-pace">${[['auto', 'Auto'], ['push', 'Push'], ['balanced', 'Normal'], ['conserve', 'Save tyres']].map(([m, l]) => `<button class="mode-${m}" data-live="mode" data-driver="${id}" data-arg="${m}" aria-pressed="${cmdMode === m}" title="${MODE_HELP[m]}">${l}</button>`).join('')}</div>
+    ${scRow}
     <div class="dc-pit">
       <span class="pl">${pitInfo}</span>
-      ${pend ? '' : `<span class="dc-box"><span class="seg tyres">${tyres.map((t) => `<button class="tp-${t}" data-live="tyre" data-driver="${id}" data-arg="${t}" aria-pressed="${sel === t}" title="Pit now for ${COMPOUNDS[t].name}">${t}</button>`).join('')}</span>
+      ${pend ? '' : `<span class="dc-box"><span class="seg tyres">${tyres.map((t) => `<button class="tp-${t}" data-live="tyre" data-driver="${id}" data-arg="${t}" aria-pressed="${sel === t}" title="Pit now for ${COMPOUNDS[t].name}${t === 'S' && x.freshSoft != null ? ` (${x.freshSoft ? `${x.freshSoft} new set${x.freshSoft > 1 ? 's' : ''} left` : 'no new sets left: a used set'})` : ''}">${t}${t === 'S' && x.freshSoft != null ? `<sup class="${x.freshSoft ? '' : 'none'}">${x.freshSoft}</sup>` : ''}</button>`).join('')}</span>
       <button class="btn small primary" data-live="box" data-driver="${id}" ${c.done || snap.lap >= c.totalLaps - 1 ? 'disabled' : ''}>Box</button></span>`}
     </div>
   </section>`;

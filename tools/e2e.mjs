@@ -54,6 +54,9 @@ await p.click('[data-act="toFactory"]');
 await p.waitForSelector(`[data-act="area"][data-arg="${fixArea}"][aria-pressed="true"]`);
 await p.goto(`${BASE}/index.html#/weekend`);
 await p.waitForSelector('[data-act="runQ"]');
+// Qualifying plan: choose Mediums in Q1 for the first driver; the Soft count updates.
+await p.click('[data-act="qplan"][data-arg$=":q1Tyre:M"] >> nth=0');
+if (!(await p.locator('.qp-driver >> nth=0').innerText()).includes('new for the race: 2')) errors.push('QPLAN soft count did not update');
 // Live qualifying: watch a little, check the drop zone appears, then skip.
 await p.click('[data-act="runQ"]:not([data-instant])');
 await p.waitForSelector('.ql-board tr');

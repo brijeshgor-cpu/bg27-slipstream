@@ -213,6 +213,12 @@ export function decide(ctx) {
   if (rainSoon > 0.6 && !onWet && w < 0.1) out.advice.push('Rain expected within a few laps');
   if (target) {
     out.pit = true; out.compound = target; out.reason = 'weather';
+    // What the engineer tells the team principal: conditions now, where they are heading,
+    // and what the change is worth (the same numbers the decision used).
+    out.info = {
+      wet: w, wetSoon: wPred, rainSoon, from: car.compound, to: target,
+      perLap: curPen - bestPen, pitLoss: ctx.pitLossEff, horizon,
+    };
     return out;
   }
   if (w > 0.15 || onWet) {

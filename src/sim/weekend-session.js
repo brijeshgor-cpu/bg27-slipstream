@@ -17,6 +17,7 @@ import {
 } from './performance.js';
 import { COMPOUNDS, sprintLaps, sprintRegs } from './regulations.js';
 import { buildEntries, weekendForm } from './weekend.js';
+import { aiPlan, planFor, SOFT_SETS, TRIM } from './quali-plan.js';
 import { simulateRace } from './race.js';
 
 export const PROGRAMMES = {
@@ -84,12 +85,18 @@ export function planRate(ws, world, teamId) {
 }
 
 /** Entries carrying this weekend's form + set-up state. */
-export function sessionEntries(ws, world, circuit, { quali = false } = {}) {
+export function sessionEntries(ws, world, circuit, { quali = false, kind = null } = {}) {
+  const q = kind ? ws[KINDS[kind].quali] : null;
   return buildEntries(world.teams, world.drivers).map((e) => {
     const f = ws.form[e.driver.id] ?? { car: 0, driver: 0 };
     const k = ws.knowledge[e.team.id];
+    const qplan = e.team.id === ws.playerTeamId ? planFor(ws.qplan?.[e.driver.id]) : aiPlan(e.team);
+    const fresh = q?.tyres?.[e.driver.id]?.fresh;
     return {
       ...e,
+      qplan,
+      // Race: the car trim's effect on tyre wear and the new Soft sets left after qualifying.
+      ...(kind && q ? { trimWear: TRIM[qplan.trim]?.wear ?? 1, freshSoft: fresh ?? null } : {}),
       form: {
         car: f.car + setupDeficit(ws, circuit, e.team.id),
         driver: f.driver - (quali ? 0.06 * k.quali * scale(circuit) : 0),
@@ -206,6 +213,7 @@ export function runQualifying(ws, world, circuit, kind = 'gp') {
   const K = KINDS[kind];
   const entries = sessionEntries(ws, world, circuit, { quali: true });
   ws[K.quali] = simulateQualifying({
+    softSets: SOFT_SETS[kind] ?? SOFT_SETS.gp,
     seed: deriveSeed(ws.seed, kind === 'sprint' ? 12 : 2), circuit, entries,
     regs: kindRegs(ws, world, circuit, kind), qualiWetness: kind === 'sprint' ? ws.sqWetness : ws.qualiWetness,
   });
@@ -267,7 +275,7 @@ export function raceBriefing(ws, world, circuit, kind = 'gp') {
 /** Engine config for the race. choices: {driverId: option} */
 export function raceConfig(ws, world, circuit, choices = {}, settings = {}, kind = 'gp') {
   const K = KINDS[kind];
-  const entries = sessionEntries(ws, world, circuit);
+  const entries = sessionEntries(ws, world, circuit, { kind });
   const strategies = {};
   for (const [id, o] of Object.entries(choices)) strategies[id] = { seq: o.seq, startCompound: o.startCompound ?? o.seq[0], stops: o.stops.map((x) => ({ ...x })) };
   return {

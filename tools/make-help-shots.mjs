@@ -46,6 +46,8 @@ await p.click('[data-act="runFP"]');
 await p.waitForSelector('text=Engineering read-out');
 await p.click('[data-act="skipFP"]');
 await shot('learned');
+await p.click('[data-act="qplan"][data-arg$=":q1Tyre:M"] >> nth=0');
+await shot('qplan', '.qplan .qp-driver');
 await p.click('[data-act="runQ"]:not([data-instant])');
 await p.waitForSelector('.ql-board tr');
 await p.waitForTimeout(7000);

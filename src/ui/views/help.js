@@ -16,13 +16,15 @@ const SECTIONS = [
     ],
   },
   {
-    id: 'weekend', short: 'Weekend', title: 'Race weekend', shots: [['practice', 'Practice: pick a programme for each session'], ['learned', 'What we learned: your pace, the weak spot, what to run next'], ['quali-live', 'Live qualifying: the red zone gets knocked out'], ['quali', 'Qualifying result, explained'], ['briefing', 'Race briefing: choose a strategy for each car']],
+    id: 'weekend', short: 'Weekend', title: 'Race weekend', shots: [['practice', 'Practice: pick a programme for each session'], ['learned', 'What we learned: your pace, the weak spot, what to run next'], ['qplan', 'Qualifying plan: trim, Q1 tyre, runs and approach per driver'], ['quali-live', 'Live qualifying: the red zone gets knocked out'], ['quali', 'Qualifying result, explained'], ['briefing', 'Race briefing: choose a strategy for each car']],
     body: `<p>A weekend runs <b>Practice → Qualifying → Briefing → Race</b>. Sprint weekends add a short sprint race on Saturday.</p>
       <p>After each practice session, <b>What we learned</b> sums up where you stand and suggests a programme for the next session. Qualifying plays out live: Q1 and Q2 each knock out the slowest five, and the top ten fight for pole in Q3. Afterwards a summary explains your result and what it means for the race.</p>`,
     tips: [
       '<b>Set-up work</b> makes the car faster all weekend. <b>Race simulation</b> shows true race pace. <b>Tyre comparison</b> sharpens strategy forecasts. <b>Qualifying simulation</b> helps one-lap pace.',
       'Early in a season, or at a new circuit, set-up work in FP1 is rarely wrong. Use FP2 for long runs. The suggested programme follows the same logic.',
       'Ignore the practice timesheet order: teams run different fuel loads. The <b>Expected competitiveness</b> table is the better guide.',
+      '<b>Qualifying plan:</b> each driver has 6 new Soft sets (3 on sprint weekends) for qualifying and the race. Every qualifying run on Softs uses one. Mediums in Q1 or one late run per segment save sets for the race, but risk an early exit. Qualifying trim is faster over a lap but wears tyres in the race; race trim is the opposite. All-out is faster with more mistakes.',
+      'Under a <b>safety car</b> each driver card shows what a stop costs and where you would rejoin. Weather calls from the pit wall include the driver\'s feel for the track and how fast the stop pays back.',
       'In live qualifying, rows in the <b>red zone</b> would be knocked out if the session ended now. Press <b>Result only</b> to skip straight to the grid.',
       'At the briefing each strategy shows its risk and estimated race time. "Fastest on paper" is not always best: with rain about, or starting in traffic, a lower-risk plan can win.',
       'In a hurry? <b>Simulate rest of weekend</b> hands the rest of it to your engineers.',
