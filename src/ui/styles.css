@@ -484,3 +484,62 @@ main > .stack > div:first-child > h1:not(.grad)::after { content: ""; display: b
 .hc-factory { --c: var(--sec-factory); } .hc-team { --c: var(--sec-team); } .hc-breaking { --c: var(--area-future); } .hc-career { --c: var(--sec-career); }
 .help-toc .chip[class*="hc-"] { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 10%, var(--surface)); }
 .level i.on { background: var(--col-facilities); }
+
+/* ================================================================ Race screen colour */
+.race-hud { border-top: 3px solid var(--sec-weekend); }
+.race-hud .lap { color: var(--sec-weekend); }
+.lap-prog { display: block; width: 58px; height: 4px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin-top: 4px; }
+.lap-prog i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #FF1F3D, #FF8A1F, #FFC933); transition: width .4s; }
+.race-hud .speed .seg button[aria-pressed="true"]:not(.on-accent) { background: var(--sec-weekend); color: #fff; box-shadow: none; }
+.race-hud [data-live="next"][aria-pressed="true"] { background: var(--col-car); border-color: var(--col-car); color: #fff; }
+.badge.wx-dry { color: #111; background: #FFD23F; border-color: transparent; }
+.badge.wx-wet { color: #fff; background: var(--tyre-W); border-color: transparent; }
+
+/* Event tags: one colour per kind of message */
+.evtag { display: inline-block; font-size: 10px; font-weight: 800; letter-spacing: .06em; padding: 1px 6px; border-radius: 5px; margin-right: 6px; vertical-align: 1px; color: #fff; background: var(--faint); }
+.t-overtake .evtag { background: var(--good); color: #062; }
+.t-incident .evtag, .t-retirement .evtag, .t-red_flag .evtag { background: var(--bad); }
+.t-pit .evtag { background: var(--col-setup); color: #002; }
+.t-safety_car .evtag, .t-vsc .evtag { background: var(--sc); color: #111; }
+.t-safety_car_in .evtag, .t-vsc_end .evtag { background: var(--good); color: #062; }
+.t-penalty .evtag { background: var(--area-power); }
+.t-engineer .evtag { background: var(--col-car); }
+.t-weather .evtag { background: var(--tyre-W); }
+.t-team_orders .evtag { background: var(--col-drivers); }
+.t-race_control .evtag { background: var(--muted); }
+.t-chequered_flag .evtag { background: var(--text); color: var(--bg); }
+.feed .ev.mine, .ticker .ev.mine { box-shadow: inset 3px 0 0 var(--accent); padding-left: 6px; }
+.ticker .ev.eng .m, .feed .ev.eng .m { color: var(--text); }
+
+/* Timing: podium places, fastest lap, close battles */
+.timing .tp.p1 { color: #E6B800; } .timing .tp.p2 { color: #A8B2BD; } .timing .tp.p3 { color: #CD7F32; }
+.badge.fl { background: #A855F7; color: #fff; border-color: transparent; }
+.timing td.close { color: var(--sec-weekend); font-weight: 750; }
+.timing thead th { color: var(--sec-weekend); }
+
+/* Driver cards */
+.driver-card { border-top: 4px solid var(--team); }
+.driver-card .head .p { color: var(--team); }
+:root[data-theme="dark"] .driver-card .head .p, :root:not([data-theme]) .driver-card .head .p { filter: brightness(1.25); }
+.dc-k.ahead { color: var(--good); } .dc-k.behind { color: var(--area-power); }
+.mode-help { font-size: 12px; margin-top: 5px; font-weight: 600; }
+.mode-help.mode-auto { color: var(--col-drivers); } .mode-help.mode-push { color: var(--bad); }
+.mode-help.mode-balanced { color: var(--col-car); } .mode-help.mode-conserve { color: var(--good); }
+.seg button.mode-auto[aria-pressed="true"] { background: var(--col-drivers); color: #fff; box-shadow: none; }
+.seg button.mode-push[aria-pressed="true"] { background: var(--bad); color: #fff; box-shadow: none; }
+.seg button.mode-balanced[aria-pressed="true"] { background: var(--col-car); color: #fff; box-shadow: none; }
+.seg button.mode-conserve[aria-pressed="true"] { background: var(--good); color: #052; box-shadow: none; }
+.seg button[class^="tp-"] { font-weight: 800; }
+.seg button.tp-S { color: var(--tyre-S); } .seg button.tp-M { color: var(--tyre-M); } .seg button.tp-H { color: var(--tyre-H); }
+.seg button.tp-I { color: var(--tyre-I); } .seg button.tp-W { color: var(--tyre-W); }
+.seg button.tp-S[aria-pressed="true"] { background: var(--tyre-S); color: #fff; }
+.seg button.tp-M[aria-pressed="true"] { background: var(--tyre-M); color: #111; }
+.seg button.tp-H[aria-pressed="true"] { background: var(--tyre-H); color: #111; }
+.seg button.tp-I[aria-pressed="true"] { background: var(--tyre-I); color: #052; }
+.seg button.tp-W[aria-pressed="true"] { background: var(--tyre-W); color: #fff; }
+
+/* Live qualifying */
+.ql { border-top: 3px solid var(--sec-weekend); }
+.ql-name { color: var(--sec-weekend); }
+.ql-prog i { background: linear-gradient(90deg, #FF1F3D, #FF8A1F, #FFC933); }
+.ql-board tr:nth-child(1) td:first-child b { color: #E6B800; } .ql-board tr:nth-child(2) td:first-child b { color: #A8B2BD; } .ql-board tr:nth-child(3) td:first-child b { color: #CD7F32; }

@@ -186,9 +186,15 @@ function eventHtml(c, e) {
   const idx = c.events.indexOf(e);
   const accept = e.type === 'engineer' && e.compound && mine && !e.handled && !c.done
     ? `<div class="actions"><button class="btn small primary" data-live="accept" data-ev="${idx}" data-driver="${e.car}" data-arg="${e.compound}">Box for ${COMPOUNDS[e.compound].name}</button><button class="btn small ghost" data-live="dismiss" data-ev="${idx}">Stay out</button></div>` : '';
-  return `<div class="ev ${cls} ${e.significant || mine ? 'sig' : ''}" data-evi="${idx}"><span class="l">L${e.lap}</span><span><span class="m">${e.type === 'engineer' ? `Engineer · ${esc(e.message)}` : esc(e.message)}</span>${accept}</span></div>`;
+  const tag = EV_TAG[e.type] ?? (e.type === 'incident' && e.kind ? 'INCIDENT' : null);
+  return `<div class="ev ${cls} t-${e.type} ${e.significant || mine ? 'sig' : ''} ${mine ? 'mine' : ''}" data-evi="${idx}"><span class="l">L${e.lap}</span><span>${tag ? `<span class="evtag">${tag}</span>` : ''}<span class="m">${esc(e.message)}</span>${accept}</span></div>`;
 }
 
+const EV_TAG = {
+  overtake: 'PASS', incident: 'INCIDENT', retirement: 'OUT', pit: 'PIT', safety_car: 'SAFETY CAR', vsc: 'VSC',
+  red_flag: 'RED FLAG', penalty: 'PENALTY', engineer: 'RADIO', weather: 'WEATHER', team_orders: 'ORDERS',
+  race_control: 'RACE CONTROL', chequered_flag: 'FINISH', safety_car_in: 'GREEN', vsc_end: 'GREEN',
+};
 const BIG = ['safety_car', 'vsc', 'red_flag', 'safety_car_in', 'vsc_end', 'weather', 'retirement', 'chequered_flag', 'team_orders'];
 const involvesMe = (c, e) => c.players.includes(e.car) || c.players.includes(e.on);
 function tickerWorthy(c, e) {
@@ -253,7 +259,7 @@ function buildDom() {
     ${c.opts?.coachHtml ?? ''}
     <section class="section race-hud">
       <div class="hud-row">
-        <div class="hud-lap"><span class="eyebrow">Lap</span><span class="lap" data-lap>—</span></div>
+        <div class="hud-lap"><span class="eyebrow">Lap</span><span class="lap" data-lap>—</span><span class="lap-prog"><i data-lapbar></i></span></div>
         <div class="speed" data-speed></div>
       </div>
       <div class="hud-row hud-row2"><div class="row" style="gap:6px" data-hudbtns></div><div data-weather class="hud-weather"></div></div>
@@ -288,12 +294,13 @@ function renderPanels(force) {
   const q = (sel) => c.host.querySelector(sel);
   if (!snap) return;
   const lapNow = Math.min(c.totalLaps, (c.shown < 0 ? 0 : c.shown) + 1);
+  q('[data-lapbar]').style.width = `${Math.round(((c.done ? c.totalLaps : Math.max(0, c.shown)) / c.totalLaps) * 100)}%`;
   q('[data-lap]').innerHTML = c.done ? `${c.totalLaps}<span class="muted" style="font-size:16px">/${c.totalLaps}</span>` : `${lapNow}<span class="muted" style="font-size:16px">/${c.totalLaps}</span>`;
 
   const w = snap.wetness;
   const fc = snap.forecast ?? [];
   q('[data-weather]').innerHTML = `
-    <span class="badge ${w > 0.2 ? 'warn' : ''}">${w > 0.05 ? 'Wet' : 'Dry'}${w > 0.05 ? ` ${Math.round(w * 100)}%` : ''}</span>
+    <span class="badge ${w > 0.05 ? 'wx-wet' : 'wx-dry'}">${w > 0.05 ? 'Wet' : 'Dry'}${w > 0.05 ? ` ${Math.round(w * 100)}%` : ''}</span>
     <span class="muted">${snap.trackTemp}°</span>
     ${fc.length ? `<span class="muted" title="Chance of rain over the next 10 laps">Rain</span><div class="forecast" style="width:60px;height:20px">${fc.map((p) => `<i style="height:${Math.max(8, p * 100)}%;opacity:${0.25 + p * 0.75}"></i>`).join('')}</div>` : ''}`;
 
@@ -313,14 +320,16 @@ function renderPanels(force) {
   // Timing
   const running = snap.cars.filter((x) => x.status === 'running');
   const out = snap.cars.filter((x) => x.status !== 'running' && (c.dnfT[x.id] ?? 0) <= c.tau);
+  const fl = running.reduce((m, y) => (y.bestLap && (!m || y.bestLap < m.bestLap) ? y : m), null);
   q('[data-timing]').innerHTML = running.map((x, i) => {
     const me = c.players.includes(x.id);
     const pend = c.pendingPit[x.id];
     const gap = i === 0 ? (snap.lap === 0 ? 'Grid' : 'Leader') : x.lapsDown ? `+${x.lapsDown} lap${x.lapsDown > 1 ? 's' : ''}` : `+${x.gap.toFixed(1)}`;
     const int = i === 0 ? (snap.lap === 0 ? '' : 'Leader') : x.lapsDown ? `+${x.lapsDown}L` : `+${x.interval.toFixed(1)}`;
-    return `<tr class="${me ? 'me' : ''}"><td style="width:24px"><b>${x.pos}</b></td>
-      <td class="code">${teamDot({ color: c.drivers[x.id].color })}${esc(x.id)}${x.pitted ? ' <span class="badge">PIT</span>' : ''}${pend ? ' <span class="badge red">BOX</span>' : ''}${x.penalty ? ` <span class="badge bad">+${x.penalty}s</span>` : ''}</td>
-      <td class="r hide-s">${gap}</td><td class="r">${int}</td>
+    const close = i > 0 && !x.lapsDown && x.interval < 1 && !snap.neutral && snap.lap > 0;
+    return `<tr class="${me ? 'me' : ''}"><td style="width:24px"><b class="tp${x.pos <= 3 ? ` p${x.pos}` : ''}">${x.pos}</b></td>
+      <td class="code">${teamDot({ color: c.drivers[x.id].color })}${esc(x.id)}${x.pitted ? ' <span class="badge">PIT</span>' : ''}${pend ? ' <span class="badge red">BOX</span>' : ''}${x.penalty ? ` <span class="badge bad">+${x.penalty}s</span>` : ''}${fl && fl.id === x.id && snap.lap > 1 ? ' <span class="badge fl" title="Fastest lap">FL</span>' : ''}</td>
+      <td class="r hide-s">${gap}</td><td class="r ${close ? 'close' : ''}">${int}</td>
       <td class="r">${tyre(x.compound)}</td><td class="r muted" style="width:26px">${x.tyreAge}</td></tr>`;
   }).join('') + out.map((x) => `<tr class="out ${c.players.includes(x.id) ? 'me' : ''}"><td>—</td><td class="code">${esc(x.id)}</td><td class="r hide-s">OUT</td><td class="r">${esc(x.reason ?? '')}</td><td></td><td></td></tr>`).join('');
 
@@ -380,19 +389,19 @@ function driverCard(c, snap, id) {
     return `${g.now.toFixed(1)}s ${isAhead ? 'behind' : 'ahead of'} <b>${esc(sur(c, other.id))}</b> (P${other.pos})${trend}${close}`;
   };
   const wearLabel = wear > 1 ? '<b class="bad-t">past their best: pit soon</b>' : wear > 0.75 ? '<b class="warn-t">wearing out</b>' : '';
-  return `<section class="section driver-card">
+  return `<section class="section driver-card" style="--team:${esc(d.color)}">
     <div class="head"><span class="p">P${x.pos}</span><b>${esc(d.name)}</b><span class="muted" style="margin-left:auto;font-size:13px">${x.grid ? `Started P${x.grid} · ` : ''}Last ${lapTime(x.lastLap || null)}</span></div>
     <div class="dc-rel">
-      <div><span class="dc-k">Ahead</span>${rel(ahead, true)}</div>
-      <div><span class="dc-k">Behind</span>${rel(behind, false)}</div>
+      <div><span class="dc-k ahead">Ahead</span>${rel(ahead, true)}</div>
+      <div><span class="dc-k behind">Behind</span>${rel(behind, false)}</div>
     </div>
     <div class="dc-tyre">
       <span>${tyre(x.compound)} ${COMPOUNDS[x.compound].name}, ${x.tyreAge} lap${x.tyreAge === 1 ? '' : 's'} old</span>
       <span class="dc-wear"><span class="muted">Tyre life used ${Math.round(wear * 100)}%</span> ${wearLabel}<div class="bar ${wear > 1 ? 'bad' : wear > 0.75 ? 'warn' : 'good'}"><i style="width:${Math.min(100, wear * 100)}%"></i></div></span>
     </div>
     <div>
-      <div class="seg" style="width:100%">${[['auto', 'Auto'], ['push', 'Push'], ['balanced', 'Balanced'], ['conserve', 'Conserve']].map(([m, l]) => `<button data-live="mode" data-driver="${id}" data-arg="${m}" aria-pressed="${cmdMode === m}">${l}</button>`).join('')}</div>
-      <div class="muted" style="font-size:12px;margin-top:5px">Pace: ${MODE_HELP[cmdMode]}</div>
+      <div class="seg" style="width:100%">${[['auto', 'Auto'], ['push', 'Push'], ['balanced', 'Balanced'], ['conserve', 'Conserve']].map(([m, l]) => `<button class="mode-${m}" data-live="mode" data-driver="${id}" data-arg="${m}" aria-pressed="${cmdMode === m}">${l}</button>`).join('')}</div>
+      <div class="mode-help mode-${cmdMode}">Pace: ${MODE_HELP[cmdMode]}</div>
     </div>
     <div class="row between" style="gap:8px">
       <span style="font-size:13px">${pend ? `<b class="accent">Boxing at the end of lap ${pend.lap} for ${COMPOUNDS[pend.compound].name}</b>` : nextLap ? `Pit plan: <b>lap ${nextLap}</b>${x.nextStop.compound ? ` for ${COMPOUNDS[x.nextStop.compound].name}` : ''} <span class="muted">(${Math.max(0, nextLap - snap.lap)} to go)</span>` : '<span class="muted">No more stops planned</span>'}</span>
@@ -400,7 +409,7 @@ function driverCard(c, snap, id) {
     </div>
     <div class="row" style="gap:8px">
       <span class="muted" style="font-size:12px">Pit now for</span>
-      <div class="seg">${tyres.map((t) => `<button data-live="tyre" data-driver="${id}" data-arg="${t}" aria-pressed="${sel === t}" title="${COMPOUNDS[t].name}">${t}</button>`).join('')}</div>
+      <div class="seg">${tyres.map((t) => `<button class="tp-${t}" data-live="tyre" data-driver="${id}" data-arg="${t}" aria-pressed="${sel === t}" title="${COMPOUNDS[t].name}">${t}</button>`).join('')}</div>
       <button class="btn small primary" data-live="box" data-driver="${id}" ${pend || c.done || snap.lap >= c.totalLaps - 1 ? 'disabled' : ''}>Box</button>
     </div>
   </section>`;
