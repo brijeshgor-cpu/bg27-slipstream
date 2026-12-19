@@ -51,9 +51,9 @@ function standingsView() {
     ${champ ? `<div class="notice">Champions: <b>${esc(dName(champ.driver))}</b> (${champ.driverPts} pts, by ${champ.margin}) · <b>${esc(tName(champ.team))}</b> (${champ.teamPts} pts)</div>` : ''}
     <div class="grid two">
       <section class="section"><h3>Drivers</h3><table class="table"><thead><tr><th></th><th>Driver</th><th class="r">Wins</th><th class="r">Pts</th></tr></thead><tbody>${st.drivers.map((d, i) => `<tr class="${d.teamId === me ? 'me' : ''}">
-        <td style="width:30px"><span class="pos">${i + 1}</span></td><td class="name">${teamDot(teamById(d.teamId))}${esc(dName(d.id))}</td><td class="r muted">${d.wins || ''}</td><td class="r num">${d.pts}</td></tr>`).join('')}</tbody></table></section>
+        <td style="width:30px"><span class="pos${i < 3 ? ` p${i + 1}` : ''}">${i + 1}</span></td><td class="name">${teamDot(teamById(d.teamId))}${esc(dName(d.id))}</td><td class="r muted">${d.wins || ''}</td><td class="r num">${d.pts}</td></tr>`).join('')}</tbody></table></section>
       <section class="section"><h3>Constructors</h3><table class="table"><thead><tr><th></th><th>Team</th><th class="r">Wins</th><th class="r">Pts</th></tr></thead><tbody>${st.teams.map((t, i) => `<tr class="${t.id === me ? 'me' : ''}">
-        <td style="width:30px"><span class="pos">${i + 1}</span></td><td class="name">${teamDot(teamById(t.id))}${esc(tName(t.id))}</td><td class="r muted">${t.wins || ''}</td><td class="r num">${t.pts}</td></tr>`).join('')}</tbody></table>
+        <td style="width:30px"><span class="pos${i < 3 ? ` p${i + 1}` : ''}">${i + 1}</span></td><td class="name">${teamDot(teamById(t.id))}${esc(tName(t.id))}</td><td class="r muted">${t.wins || ''}</td><td class="r num">${t.pts}</td></tr>`).join('')}</tbody></table>
         <p class="muted" style="font-size:12px;margin:8px 0 0">Ties are split on countback: most Grand Prix wins, then second places, and so on.</p></section>
     </div>`;
 }
@@ -73,8 +73,8 @@ function calendarView() {
       const r = results.find((x) => x.round === i + 1);
       const isNext = current && c.round === i + 1;
       const sprint = (r?.format ?? (circ.sprint ? 'sprint' : 'standard')) === 'sprint';
-      return `<tr class="${isNext ? 'me' : ''}"><td>${i + 1}</td>
-        <td class="name">${esc(circ.name)}${sprint ? ' <span class="badge red">Sprint</span>' : ''}${isNext ? ' <span class="badge">Next</span>' : ''}</td>
+      return `<tr class="${isNext ? 'next-row' : ''}"><td>${i + 1}</td>
+        <td class="name">${esc(circ.name)}${sprint ? ' <span class="badge red">Sprint</span>' : ''}${isNext ? ' <span class="badge next-badge">Next</span>' : ''}</td>
         <td>${r ? `${teamDot(teamById(r.race[0].teamId))}${esc(dName(r.race[0].id))}` : '<span class="muted">—</span>'}</td>
         <td class="r">${r ? r.race.filter((x) => x.teamId === me).map((x) => (x.pos ? `P${x.pos}` : 'DNF')).join(' · ') : ''}</td></tr>`;
     }).join('')}
@@ -91,13 +91,13 @@ function historyView() {
   const titlesBy = c.champions.reduce((m, x) => ({ ...m, [x.driver]: (m[x.driver] ?? 0) + 1 }), {});
   return `<div class="grid two">
     <section class="section stack"><h3 style="margin:0">Your career as principal</h3>
-      ${p ? (() => { const L = legacyScore(p); return `<div class="row between proj"><span><span class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Legacy</span><br><b style="font-size:22px">${L.score}</b> · ${esc(L.tier)}</span>
+      ${p ? (() => { const L = legacyScore(p); return `<div class="row between proj legacy-card"><span><span class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Legacy</span><br><b style="font-size:22px">${L.score}</b> · ${esc(L.tier)}</span>
         <span class="muted" style="font-size:12px;text-align:right">Beating targets ${L.parts.overachievement >= 0 ? '+' : ''}${L.parts.overachievement}<br>Titles +${L.parts.constructors + L.parts.drivers} · Seasons +${L.parts.seasons}${L.parts.scandals ? `<br>Scandals ${L.parts.scandals}` : ''}</span></div>`; })() : ''}
       ${p ? `<div class="grid stats">
-        <div class="stat"><span class="v">${p.seasons}</span><span class="k">Seasons</span></div>
-        <div class="stat"><span class="v">${p.titles}</span><span class="k">Drivers' titles</span></div>
-        <div class="stat"><span class="v">${Math.round(p.reputation)}</span><span class="k">Reputation</span></div>
-        <div class="stat"><span class="v">${Math.round(p.confidence)}</span><span class="k">Board confidence</span></div>
+        <div class="stat c-car"><span class="v">${p.seasons}</span><span class="k">Seasons</span></div>
+        <div class="stat c-money"><span class="v">${p.titles}</span><span class="k">Drivers' titles</span></div>
+        <div class="stat c-reputation"><span class="v">${Math.round(p.reputation)}</span><span class="k">Reputation</span></div>
+        <div class="stat c-drivers"><span class="v">${Math.round(p.confidence)}</span><span class="k">Board confidence</span></div>
       </div>
       ${p.history.length ? `<div class="tablewrap"><table class="table"><thead><tr><th>Season</th><th>Team</th><th class="r">Target</th><th class="r">Result</th><th class="r">Conf.</th></tr></thead><tbody>
         ${[...p.history].reverse().slice(0, 30).map((x) => `<tr><td>${x.season}</td><td class="name">${teamDot(teamById(x.teamId))}${esc(tName(x.teamId))}</td><td class="r">P${x.target}</td>
@@ -132,15 +132,15 @@ function statsView() {
   const name = (id) => (ui.by === 'driver' ? dName(id) : tName(id));
   const teamOf = (id) => (ui.by === 'driver' ? driverById(id)?.teamId : id);
   const rec = records(c.results, c.champions, c.archive);
-  const recList = (title, arr, fmt = (v) => v) => `<div><div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">${title}</div>
-    ${arr.length ? arr.map((x, i) => `<div class="row between" style="font-size:14px"><span>${i + 1}. ${esc(x.name ?? x.id)}</span><span class="num">${fmt(x.value)}</span></div>`).join('') : '<div class="muted">—</div>'}</div>`;
+  const recList = (title, arr, fmt = (v) => v) => `<div class="rec rec-${title.toLowerCase().replace(/[^a-z]+/g, '-')}"><div class="rec-h">${title}</div>
+    ${arr.length ? arr.map((x, i) => `<div class="row between" style="font-size:14px"><span><b class="pos${i < 3 ? ` p${i + 1}` : ''}">${i + 1}.</b> ${esc(x.name ?? x.id)}</span><span class="num">${fmt(x.value)}</span></div>`).join('') : '<div class="muted">—</div>'}</div>`;
   return `<div class="row">
       <div class="seg"><button data-act="scope" data-arg="season" aria-pressed="${ui.scope === 'season'}">Season ${ui.season}</button><button data-act="scope" data-arg="all" aria-pressed="${ui.scope === 'all'}">All-time</button></div>
       <div class="seg"><button data-act="by" data-arg="driver" aria-pressed="${ui.by === 'driver'}">Drivers</button><button data-act="by" data-arg="team" aria-pressed="${ui.by === 'team'}">Teams</button></div>
     </div>
     ${ui.scope === 'season' ? seasonPicker() : ''}
     <section class="section"><div class="tablewrap"><table class="table"><thead><tr><th>${ui.by === 'driver' ? 'Driver' : 'Team'}</th><th class="r">Starts</th><th class="r">Wins</th><th class="r">Pod</th><th class="r">Poles</th><th class="r">FL</th><th class="r">DNF</th><th class="r">Avg</th><th class="r">Pts</th></tr></thead><tbody>
-      ${rows.length ? rows.map((s) => `<tr class="${teamOf(s.id) === me ? 'me' : ''}"><td class="name">${teamDot(teamById(teamOf(s.id)))}${esc(name(s.id))}${s.titles ? ` <span class="badge red">${s.titles}×</span>` : ''}</td>
+      ${rows.length ? rows.map((s) => `<tr class="${teamOf(s.id) === me ? 'me' : ''}"><td class="name">${teamDot(teamById(teamOf(s.id)))}${esc(name(s.id))}${s.titles ? ` <span class="badge tier-contender">${s.titles}× champion</span>` : ''}</td>
         <td class="r">${s.starts}</td><td class="r">${s.wins}</td><td class="r">${s.podiums}</td><td class="r">${s.poles}</td><td class="r">${s.fastestLaps}</td><td class="r">${s.dnfs}</td>
         <td class="r">${s.avgFinish == null ? '—' : s.avgFinish.toFixed(1)}</td><td class="r num">${s.points}</td></tr>`).join('') : '<tr><td colspan="9" class="muted">No races yet.</td></tr>'}
     </tbody></table></div></section>

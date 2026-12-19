@@ -27,12 +27,14 @@
 :root[data-theme="light"] {
   --bg: #F3F4F6; --surface: #FFFFFF; --surface-2: #F0F1F3; --line: #E1E3E7;
   --text: #121315; --muted: #5D636B; --faint: #9AA0A7; --tyre-H: #9AA0A7;
+  --good: #12A35F; --warn: #C98200;
   color-scheme: light;
 }
 @media (prefers-color-scheme: light) {
   :root[data-theme="system"] {
     --bg: #F3F4F6; --surface: #FFFFFF; --surface-2: #F0F1F3; --line: #E1E3E7;
     --text: #121315; --muted: #5D636B; --faint: #9AA0A7; --tyre-H: #9AA0A7;
+  --good: #12A35F; --warn: #C98200;
     color-scheme: light;
   }
 }
@@ -543,3 +545,54 @@ main > .stack > div:first-child > h1:not(.grad)::after { content: ""; display: b
 .ql-name { color: var(--sec-weekend); }
 .ql-prog i { background: linear-gradient(90deg, #FF1F3D, #FF8A1F, #FFC933); }
 .ql-board tr:nth-child(1) td:first-child b { color: #E6B800; } .ql-board tr:nth-child(2) td:first-child b { color: #A8B2BD; } .ql-board tr:nth-child(3) td:first-child b { color: #CD7F32; }
+
+/* ================================================================ Team & Career colour */
+/* Stat tiles can carry their own colour (overrides the section accent). */
+.stat.c-money { --c: var(--col-money); } .stat.c-target { --c: var(--sec-home); }
+.stat[class*="c-"] .v { color: var(--c); }
+.stat[class*="c-"] { border-left: 3px solid var(--c); padding-left: 10px; }
+
+/* Page tab bars light up in the section colour. */
+.seg[role="tablist"] button[aria-pressed="true"] { background: var(--sec, var(--accent)); color: #fff; box-shadow: none; }
+.shell[data-section="career"] .seg[role="tablist"] button[aria-pressed="true"] { color: #111; }
+.shell[data-section="career"] .seg:not([role]) button[aria-pressed="true"], .shell[data-section="team"] .seg:not([role]) button[aria-pressed="true"] { color: var(--sec); box-shadow: inset 0 0 0 1px var(--sec); }
+
+/* Team: drivers in the team colour */
+.driver-panel { border-top: 4px solid var(--team); }
+
+/* Staff roles */
+.role-td { --c: var(--col-car); } .role-cd { --c: var(--col-drivers); } .role-re { --c: var(--col-setup); } .role-sd { --c: var(--area-power); }
+.proj[class*="role-"] { border-left: 4px solid var(--c); }
+.role-t { color: var(--c); }
+.seg button[class*="role-"][aria-pressed="true"] { background: var(--c); color: #fff; box-shadow: none; }
+
+/* Finances: money in green, money out orange */
+.money-in > span:nth-child(even) { color: var(--good); }
+.money-out > span:nth-child(even) { color: var(--area-power); }
+.money-in > span:first-child b { color: var(--good); } .money-out > span:first-child b { color: var(--area-power); }
+
+/* Sponsors by tier */
+.sp-title { --c: var(--col-money); } .sp-major { --c: var(--col-car); } .sp-minor { --c: var(--col-reputation); }
+.proj[class*="sp-"] { border-left: 4px solid var(--c); }
+.sp-badge { background: var(--c); color: #fff; border-color: transparent; }
+.sp-title .sp-badge { color: #111; }
+
+/* Standings and records: gold, silver, bronze */
+.pos.p1 { color: #E6B800; } .pos.p2 { color: #A8B2BD; } .pos.p3 { color: #CD7F32; }
+:root[data-theme="light"] .pos.p1 { color: #B58900; } :root[data-theme="light"] .pos.p2 { color: #7B8794; }
+.table tr:has(.pos.p1) td { background: color-mix(in srgb, #FFC933 8%, transparent); }
+
+/* Calendar: next race in weekend orange */
+.table tr.next-row td { background: color-mix(in srgb, var(--sec-weekend) 14%, transparent); }
+.badge.next-badge { background: var(--sec-weekend); color: #fff; border-color: transparent; }
+
+/* Records lists */
+.rec-h { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 750; color: var(--c, var(--muted)); margin-bottom: 2px; }
+.rec { border-left: 3px solid var(--c, var(--line)); padding-left: 10px; }
+.rec-titles, .rec-constructor-titles { --c: var(--col-money); } .rec-wins, .rec-constructor-wins { --c: var(--good); }
+.rec-poles { --c: var(--col-drivers); } .rec-points { --c: var(--col-car); }
+
+/* Legacy card */
+.legacy-card { border: 0; background: linear-gradient(135deg, color-mix(in srgb, #FFC933 22%, var(--surface-2)), color-mix(in srgb, #C25CFF 18%, var(--surface-2))); }
+.legacy-card b { color: var(--sec-career); }
+.legacy-card { flex-wrap: wrap; gap: 6px 12px; } .legacy-card > span:last-child { text-align: left !important; }

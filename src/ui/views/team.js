@@ -28,10 +28,10 @@ export function render() {
   return `<div class="stack">
     <div><div class="eyebrow">Team · ${c.phase === 'offseason' ? `Off-season before season ${c.season + 1}` : `Season ${c.season}`}</div><h1>${esc(t.name)}</h1></div>
     <div class="grid stats section">
-      <div class="stat"><span class="v">${money(ts.cash)}</span><span class="k">Cash</span></div>
-      <div class="stat"><span class="v">${Math.round(ts.reputation)}</span><span class="k">Reputation</span></div>
-      <div class="stat"><span class="v">P${ts.expectation}</span><span class="k">Board target</span></div>
-      <div class="stat"><span class="v">${Math.round(attractiveness(ts))}</span><span class="k">Appeal to recruits</span></div>
+      <div class="stat c-money"><span class="v">${money(ts.cash)}</span><span class="k">Cash</span></div>
+      <div class="stat c-reputation"><span class="v">${Math.round(ts.reputation)}</span><span class="k">Reputation</span></div>
+      <div class="stat c-target"><span class="v">P${ts.expectation}</span><span class="k">Board target</span></div>
+      <div class="stat c-drivers"><span class="v">${Math.round(attractiveness(ts))}</span><span class="k">Appeal to recruits</span></div>
     </div>
     <div class="seg" role="tablist">${TABS.map(([id, l]) => `<button data-act="tab" data-arg="${id}" aria-pressed="${ui.tab === id}">${l}</button>`).join('')}</div>
     ${msg ? `<div class="notice ${msg.bad ? 'bad' : ''}" role="status">${esc(msg.text)}</div>` : ''}
@@ -64,7 +64,7 @@ function driversView(ts) {
   ${yearsPicker()}
   <div class="grid two">${mine.map((d) => {
     const expiring = d.contract && d.contract.years <= (off ? 0 : 1);
-    return `<section class="section stack" style="gap:10px">
+    return `<section class="section stack driver-panel" style="gap:10px;--team:${esc(ts.color)}">
       <div class="row between"><h2 style="margin:0">${esc(d.name)}</h2><span class="badge">${esc(d.nationality)} · ${d.age}</span></div>
       <div class="kv">
         <span>Morale</span><span class="mood ${moodClass(d.morale)}">${moodWord(d.morale)} (${Math.round(d.morale)})</span>
@@ -107,14 +107,14 @@ function staffView(ts) {
   return `<section class="section stack">
     ${ROLE_KEYS.map((r) => {
       const s = ts.staff[r];
-      return `<div class="proj"><div class="row between"><b>${esc(ROLES[r].label)}</b><span class="badge ${s.rating >= 85 ? 'good' : s.rating >= 70 ? '' : 'warn'}">${s.rating}</span></div>
+      return `<div class="proj role-${r}"><div class="row between"><b class="role-t">${esc(ROLES[r].label)}</b><span class="badge ${s.rating >= 85 ? 'good' : s.rating >= 70 ? '' : 'warn'}">${s.rating}</span></div>
         <div class="row between" style="font-size:14px"><span>${esc(s.name)} <span class="muted">${esc(s.nationality)} · ${s.age}</span></span><span class="muted">${money(s.salary)}/yr · ${s.years > 0 ? `${s.years} yr${s.years > 1 ? 's' : ''}` : 'renewing'}</span></div>
         <span class="muted" style="font-size:12px">${effects[r]}</span></div>`;
     }).join('')}
   </section>
   <section class="section stack">
     <h3 style="margin:0">Staff market</h3>
-    <div class="seg">${ROLE_KEYS.map((r) => `<button data-act="role" data-arg="${r}" aria-pressed="${ui.role === r}">${ROLES[r].short}</button>`).join('')}</div>
+    <div class="seg">${ROLE_KEYS.map((r) => `<button class="role-${r}" data-act="role" data-arg="${r}" aria-pressed="${ui.role === r}">${ROLES[r].short}</button>`).join('')}</div>
     <div class="row" style="gap:8px"><span class="muted" style="font-size:13px">Offer</span><div class="seg">${[[1, 'Asking salary'], [1.3, '+30%']].map(([v, l]) => `<button data-act="premium" data-arg="${v}" aria-pressed="${ui.premium === v}">${l}</button>`).join('')}</div></div>
     ${pool.length ? pool.map((s) => {
       const cur = ts.staff[s.role];
@@ -142,10 +142,10 @@ function moneyView(ts) {
   return `<section class="section stack">
     <h3 style="margin:0">${state.career.phase === 'offseason' ? 'Last season' : 'This season so far'}</h3>
     <div class="grid two">
-      <div class="kv"><span><b>Income</b></span><span><b>${money(inc)}</b></span>
+      <div class="kv money-in"><span><b>Income</b></span><span><b>${money(inc)}</b></span>
         <span>Prize money</span><span>${money(L.income.prize)}</span><span>Sponsors</span><span>${money(L.income.sponsors)}</span>
         <span>Sponsor bonuses</span><span>${money(L.income.bonus)}</span><span>Owner</span><span>${money(L.income.owner)}</span></div>
-      <div class="kv"><span><b>Spending</b></span><span><b>${money(out)}</b></span>
+      <div class="kv money-out"><span><b>Spending</b></span><span><b>${money(out)}</b></span>
         <span>Development (cap)</span><span>${money(L.spend.dev)}</span><span>Race operations (cap)</span><span>${money(L.spend.ops)}</span>
         <span>Staff (cap)</span><span>${money(L.spend.staff)}</span><span>Driver salaries</span><span>${money(L.spend.drivers)}</span>
         <span>Facilities (capital)</span><span>${money(L.spend.capex)}</span><span>Settlements & fines</span><span>${money(L.spend.severance + L.spend.fines)}</span></div>
@@ -163,14 +163,14 @@ function sponsorsView(ts) {
   const offers = state.career.world.offseason?.sponsorOffers[ts.id] ?? [];
   return `<section class="section stack">
     <h3 style="margin:0">Partners</h3>
-    ${ts.sponsors.length ? ts.sponsors.map((s) => `<div class="proj"><div class="row between"><b>${esc(s.name)}</b><span class="badge">${esc(SPONSOR_TIERS[s.tier].label)}</span></div>
+    ${ts.sponsors.length ? ts.sponsors.map((s) => `<div class="proj sp-${s.tier}"><div class="row between"><b>${esc(s.name)}</b><span class="badge sp-badge">${esc(SPONSOR_TIERS[s.tier].label)}</span></div>
       <div class="kv"><span>Value</span><span>${money(s.value)}/yr</span><span>Target</span><span>P${s.target} or better (bonus ${money(s.bonus)})</span>
-      <span>Contract</span><span>${s.years} yr${s.years === 1 ? '' : 's'}</span><span>Satisfaction</span><span>${Math.round(s.satisfaction)}</span></div></div>`).join('')
+      <span>Contract</span><span>${s.years} yr${s.years === 1 ? '' : 's'}</span><span>Satisfaction</span><span class="${s.satisfaction >= 65 ? 'good-t' : s.satisfaction >= 45 ? 'warn-t' : 'bad-t'}"><b>${Math.round(s.satisfaction)}</b></span></div></div>`).join('')
     : '<p class="muted" style="margin:0">No partners.</p>'}
   </section>
   ${offers.length ? `<section class="section stack"><h3 style="margin:0">Offers for next season</h3>
     <p class="muted" style="font-size:13px;margin:0">One partner per slot. Ambitious targets pay more but risk the bonus and the relationship.</p>
-    ${offers.map((o) => `<div class="proj"><div class="row between"><b>${esc(o.name)}${o.renewal ? ' <span class="badge good">Renewal</span>' : ''}</b><span class="badge">${esc(SPONSOR_TIERS[o.tier].label)}</span></div>
+    ${offers.map((o) => `<div class="proj sp-${o.tier}"><div class="row between"><b>${esc(o.name)}${o.renewal ? ' <span class="badge good">Renewal</span>' : ''}</b><span class="badge sp-badge">${esc(SPONSOR_TIERS[o.tier].label)}</span></div>
       <div class="row between"><span class="muted" style="font-size:13px">${money(o.value)}/yr · ${o.years} yr${o.years === 1 ? '' : 's'} · target P${o.target} (bonus ${money(o.bonus)})</span>
       <button class="btn small primary" data-act="sponsor" data-arg="${o.id}">Sign</button></div></div>`).join('')}
   </section>` : state.career.phase === 'offseason' ? '' : '<p class="muted" style="font-size:12px">New partnership offers arrive in the off-season, when contracts end.</p>'}`;
