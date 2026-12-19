@@ -231,3 +231,26 @@ label.btn { cursor: pointer; }
 .save-dot.saving { background: var(--warn, #E8A317); }
 .stepper.dense { gap: 3px; }
 .stepper.dense .s { font-size: 10px; letter-spacing: 0; }
+
+/* Phase 4: management */
+.meter { height: 10px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); display: flex; overflow: hidden; }
+.meter i { display: block; height: 100%; }
+.meter i.used { background: var(--accent); }
+.meter i.committed { background: repeating-linear-gradient(45deg, var(--faint), var(--faint) 4px, transparent 4px, transparent 8px); opacity: .6; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 14px; }
+.kv > span:nth-child(odd) { color: var(--muted); }
+.kv > span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+.proj { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 8px; background: var(--surface-2); }
+.proj .gains { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.gain { padding: 2px 7px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); white-space: nowrap; }
+.gain.neg { color: var(--accent); }
+.progress { height: 6px; border-radius: 4px; background: var(--surface); overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--info, #5AA9E6); }
+.level { display: inline-flex; gap: 3px; }
+.level i { width: 14px; height: 8px; border-radius: 2px; background: var(--line); }
+.level i.on { background: var(--accent); }
+.mood { font-weight: 700; }
+.mood.good { color: var(--good, #36B24A); } .mood.warn { color: var(--warn, #E8A317); } .mood.bad { color: var(--accent); }
+.newsfeed { display: grid; gap: 6px; font-size: 14px; }
+.newsfeed div { padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
+.newsfeed .me { border-left: 3px solid var(--accent); }

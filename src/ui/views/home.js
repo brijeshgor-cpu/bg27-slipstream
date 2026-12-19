@@ -1,12 +1,61 @@
-import { state, playerTeam, currentCircuit, standings, teamById, driverById, calendar, getWorld } from '../store.js';
-import { esc, circuitSvg, teamDot, ICONS } from '../components.js';
+import { state, playerTeam, currentCircuit, standings, teamById, driverById, calendar, getWorld, beginSeason } from '../store.js';
+import { esc, circuitSvg, teamDot, ICONS, money, meter } from '../components.js';
+import { teamState, teamDrivers } from '../../career/world.js';
+import { cap } from '../../career/finance.js';
+import { capacity } from '../../career/development.js';
+import { render as renderApp } from '../app.js';
 import { carCircuitScore } from '../../sim/performance.js';
 import { normaliseRecord } from '../../career/season.js';
 
 const STAGE_LABEL = { FP1: 'Free Practice 1', FP2: 'Free Practice 2', FP3: 'Free Practice 3', SQ: 'Sprint Qualifying', SBRIEF: 'Sprint briefing', SPRINT: 'Sprint', SPOST: 'Sprint result', Q: 'Qualifying', BRIEFING: 'Race briefing', RACE: 'Grand Prix', POST: 'Post-race' };
 
+function newsFeed(c, n = 6) {
+  const items = c.world.news.slice(0, n);
+  if (!items.length) return '';
+  return `<section class="section"><h3>Paddock news</h3><div class="newsfeed">${items.map((x) => `<div class="${x.teamId === c.playerTeamId ? 'me' : ''}">${esc(x.text)}</div>`).join('')}</div></section>`;
+}
+
+function offseason() {
+  const c = state.career;
+  const t = playerTeam();
+  const ts = teamState(c.world, t.id);
+  const st = standings(c.season);
+  const pos = st.teams.findIndex((x) => x.id === t.id) + 1;
+  const champ = c.champions.find((x) => x.season === c.season);
+  const h = ts.history.at(-1);
+  const drivers = teamDrivers(c.world, t.id).filter((d) => d.contract && d.contract.years > 0);
+  const expiring = teamDrivers(c.world, t.id).filter((d) => d.contract && d.contract.years <= 0);
+  const offers = c.world.offseason?.sponsorOffers[t.id] ?? [];
+  const emptyTiers = ['title', 'major', 'minor'].filter((tier) => !ts.sponsors.some((s) => s.tier === tier));
+  const check = (ok, text, href) => `<a class="row between proj" href="${href}" style="text-decoration:none;color:inherit"><span>${text}</span><span class="badge ${ok ? 'good' : 'warn'}">${ok ? 'Done' : 'To do'}</span></a>`;
+  return `<div class="stack">
+    <div><div class="eyebrow">Off-season</div><h1>Season ${c.season} review</h1></div>
+    ${champ ? `<div class="notice">Champions: <b>${esc(driverById(champ.driver).name)}</b> (${champ.driverPts} pts) and <b>${esc(teamById(champ.team).name)}</b> (${champ.teamPts} pts).</div>` : ''}
+    <section class="section stack">
+      <div class="grid stats">
+        <div class="stat"><span class="v">P${pos}</span><span class="k">Constructors'</span></div>
+        <div class="stat"><span class="v">P${ts.expectation}</span><span class="k">Board target</span></div>
+        <div class="stat"><span class="v">${money(ts.cash)}</span><span class="k">Cash</span></div>
+        <div class="stat"><span class="v">${Math.round(ts.reputation)}</span><span class="k">Reputation</span></div>
+      </div>
+      <p class="muted" style="margin:0">${pos <= ts.expectation ? 'The board is pleased: you met or beat the target.' : `The board expected P${ts.expectation}. Expect questions if this continues.`} Prize money for P${pos} is paid when the new season starts.</p>
+    </section>
+    <section class="section stack"><h3 style="margin:0">Before the new season</h3>
+      ${check(drivers.length >= 2, `Race drivers signed for next season: ${drivers.length} of 2${expiring.length ? ` (${expiring.map((d) => esc(d.name)).join(', ')} out of contract)` : ''}`, '#/team')}
+      ${check(!emptyTiers.length || !offers.length, `Partner slots filled: ${3 - emptyTiers.length} of 3`, '#/team')}
+      ${check(true, 'Staff market open: new candidates available', '#/team')}
+      ${check(true, 'Facilities: construction can start now (paid from cash)', '#/factory')}
+      <p class="muted" style="font-size:13px;margin:0">Empty seats are filled from the market and empty partner slots stay empty. Rival teams make their moves when you start the season.</p>
+      <button class="btn primary block" data-act="begin">Start season ${c.season + 1}</button>
+    </section>
+    ${h ? `<section class="section"><div class="kv"><span>Income last season</span><span>${money(Object.values(h.income).reduce((a, b) => a + b, 0))}</span><span>Cost cap used</span><span>${money(h.capSpend)}</span></div></section>` : ''}
+    ${newsFeed(c, 10)}
+  </div>`;
+}
+
 export function render() {
   const c = state.career;
+  if (c.phase === 'offseason') return offseason();
   const t = playerTeam();
   const circuit = currentCircuit();
   const st = standings();
@@ -56,6 +105,8 @@ export function render() {
       </section>
     </div>
 
+    ${management(c, t)}
+    ${newsFeed(c)}
     <section class="section">
       <div class="row between"><h3 style="margin:0">Drivers' standings</h3><a class="btn small ghost" href="#/career">Full standings</a></div>
       <table class="table" style="margin-top:10px"><tbody>
@@ -66,4 +117,26 @@ export function render() {
   </div>`;
 }
 
-export const actions = {};
+function management(c, t) {
+  const ts = teamState(c.world, t.id);
+  const capM = cap(getWorld().regs);
+  const low = teamDrivers(c.world, t.id).filter((d) => d.morale < 45);
+  return `<section class="section stack">
+    <div class="row between"><h3 style="margin:0">Team</h3><span class="row" style="gap:6px"><a class="btn small ghost" href="#/factory">Factory</a><a class="btn small ghost" href="#/team">People</a></span></div>
+    <div class="grid stats">
+      <div class="stat"><span class="v">${money(ts.cash)}</span><span class="k">Cash</span></div>
+      <div class="stat"><span class="v">${ts.projects.length}/${capacity(ts)}</span><span class="k">Projects running</span></div>
+    </div>
+    <div><div class="row between" style="font-size:13px"><span class="muted">Cost cap</span><span class="num">${money(ts.ledger.capSpend)} of ${money(capM)}</span></div>${meter(ts.ledger.capSpend, capM, { label: 'Cost cap' })}</div>
+    ${!ts.projects.length ? '<div class="notice">No development running. Start a project in the Factory.</div>' : ''}
+    ${low.map((d) => `<div class="notice bad">${esc(d.name)} is unhappy (morale ${Math.round(d.morale)}).</div>`).join('')}
+  </section>`;
+}
+
+export const actions = {
+  begin: () => {
+    beginSeason();
+    renderApp();
+    return false;
+  },
+};

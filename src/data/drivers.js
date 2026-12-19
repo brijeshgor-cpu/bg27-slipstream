@@ -26,3 +26,13 @@ export const DRIVERS = [
   d('ERI', 'Lars Eriksen', 'DEN', 32, 'TID', { pace: 81, quali: 80, overtaking: 79, defending: 83, consistency: 85, tyreMgmt: 84, wet: 81, awareness: 85, aggression: 52, confidence: 60, experience: 80, potential: 81 }),
   d('WHI', 'Cole Whitaker', 'USA', 22, 'TID', { pace: 79, quali: 81, overtaking: 78, defending: 74, consistency: 74, tyreMgmt: 73, wet: 72, awareness: 72, aggression: 76, confidence: 62, experience: 30, potential: 86 }),
 ];
+
+// Free agents and reserve drivers without a race seat at the start of a career.
+export const FREE_AGENTS = [
+  d('SAN', 'Diego Santoro', 'ESP', 30, null, { pace: 83, quali: 82, overtaking: 82, defending: 81, consistency: 83, tyreMgmt: 82, wet: 80, awareness: 82, aggression: 60, confidence: 62, experience: 74, potential: 83 }),
+  d('KAH', 'Mika Kahila', 'FIN', 24, null, { pace: 81, quali: 83, overtaking: 79, defending: 76, consistency: 77, tyreMgmt: 76, wet: 81, awareness: 76, aggression: 66, confidence: 62, experience: 34, potential: 89 }),
+  d('ABE', 'Lucas Abernathy', 'AUS', 28, null, { pace: 80, quali: 79, overtaking: 81, defending: 80, consistency: 80, tyreMgmt: 79, wet: 78, awareness: 79, aggression: 63, confidence: 60, experience: 62, potential: 81 }),
+  d('NIE', 'Jan Nielsen', 'NED', 21, null, { pace: 78, quali: 80, overtaking: 77, defending: 72, consistency: 71, tyreMgmt: 72, wet: 74, awareness: 70, aggression: 74, confidence: 60, experience: 15, potential: 92 }),
+  d('COS', 'Rafael Costa', 'BRA', 33, null, { pace: 81, quali: 79, overtaking: 80, defending: 84, consistency: 86, tyreMgmt: 85, wet: 83, awareness: 86, aggression: 48, confidence: 60, experience: 88, potential: 81 }),
+  d('PAR', 'Yuna Park', 'KOR', 23, null, { pace: 79, quali: 81, overtaking: 78, defending: 74, consistency: 75, tyreMgmt: 75, wet: 76, awareness: 75, aggression: 64, confidence: 60, experience: 22, potential: 90 }),
+];

@@ -103,4 +103,10 @@ export const P = Object.freeze({
   TEMP: 20,
   DEBRIS: 21,
   RED_FLAG: 22,
+  // Career layer
+  DEV: 30,
+  MARKET: 31,
+  SPONSOR: 32,
+  STAFF: 33,
+  CAREER: 34,
 });

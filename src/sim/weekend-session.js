@@ -57,11 +57,13 @@ export function createWeekend({ seed, circuit, world, playerTeamId, round = 1, f
   const practiceWet = SESSIONS.map((_, i) => (rand(seed, P.WEATHER, 300 + i) < circuit.rain * 0.6 ? 0.2 + rand(seed, P.WEATHER, 310 + i) * 0.6 : 0));
   const knowledge = {};
   for (const t of world.teams) knowledge[t.id] = { setup: 0, longRun: 0, quali: 0, tyres: 0 };
+  // Engineering strength (race engineers + simulator) from the career layer; 1 = neutral.
+  const ops = Object.fromEntries(world.teams.map((t) => [t.id, { learn: t.ops?.learn ?? 1, setup: t.ops?.setup ?? 1 }]));
   const sprint = format === 'sprint';
   return {
     version: 2, seed, round, circuitId: circuit.id, playerTeamId, format,
     form: Object.fromEntries(form.map((e) => [e.driver.id, e.form])),
-    weather, qualiWetness, practiceWet, knowledge,
+    weather, qualiWetness, practiceWet, knowledge, ops,
     sprintWeather: sprint ? generateWeather(deriveSeed(seed, 11), circuit, sprintLaps(world.regs, circuit)) : null,
     sqWetness: sprint && rand(seed, P.WEATHER, 210) < circuit.rain * 0.7 ? 0.2 + rand(seed, P.WEATHER, 211) * 0.7 : 0,
     practice: [], quali: null, briefing: null, result: null, stage: 'FP1',
@@ -72,7 +74,7 @@ const teamIndex = (world, teamId) => world.teams.findIndex((t) => t.id === teamI
 
 /** Set-up deficit (s) for a team given its current knowledge. */
 export function setupDeficit(ws, circuit, teamId) {
-  return BASE_DEFICIT * (1 - ws.knowledge[teamId].setup) * scale(circuit);
+  return BASE_DEFICIT * (ws.ops?.[teamId]?.setup ?? 1) * (1 - ws.knowledge[teamId].setup) * scale(circuit);
 }
 
 /** Multiplier on true wear rate that a team believes (its estimate). 1 = perfect. */
@@ -109,7 +111,7 @@ export function runPractice(ws, world, circuit, playerProgramme = 'balanced') {
   const factor = wet > 0 ? 0.45 : 1;
   for (const t of world.teams) {
     const prog = PROGRAMMES[t.id === ws.playerTeamId ? playerProgramme : 'balanced'];
-    learn(ws.knowledge[t.id], prog, factor);
+    learn(ws.knowledge[t.id], prog, factor * (ws.ops?.[t.id]?.learn ?? 1));
   }
   const s = scale(circuit);
   const entries = sessionEntries(ws, world, circuit);

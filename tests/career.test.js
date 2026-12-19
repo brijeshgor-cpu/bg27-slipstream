@@ -94,7 +94,7 @@ test('countback breaks a points tie on Grand Prix finishes', () => {
 });
 
 test('save export/import round-trips exactly and rejects tampering', () => {
-  const career = { version: 3, playerTeamId: 'KES', identity: null, seed: 5, season: 1, round: 3, results: runRounds(2), champions: [], weekend: { stage: 'FP1', format: 'standard' } };
+  const career = { version: 4, playerTeamId: 'KES', identity: null, seed: 5, season: 1, round: 3, results: runRounds(2), champions: [], weekend: { stage: 'FP1', format: 'standard' } };
   const text = exportCareer(career);
   assert.deepEqual(importCareer(text), career);
   const doc = JSON.parse(text);
@@ -111,7 +111,8 @@ test('Phase 2 careers migrate: results normalised, stored points dropped', () =>
     weekend: { stage: 'FP1' },
   };
   const m = migrateCareer(old);
-  assert.equal(m.version, 3);
+  assert.equal(m.version, 4);
+  assert.equal(m.world.teams.length, 10);
   assert.equal(m.points, undefined);
   assert.equal(m.results[0].race[0].id, 'X');
   assert.equal(m.weekend.format, 'standard');
@@ -176,11 +177,16 @@ test('season rollover crowns champions and starts season 2', async () => {
   await store.init(memoryAdapter());
   await store.startCareer({ option: 'struggling', teamId: 'COR', slot: 'slot1' });
   const { state } = store;
-  while (state.career.season === 1) {
+  while (state.career.phase === 'season') {
     autoComplete(state.career.weekend, store.getWorld(), store.currentCircuit());
     store.completeRound();
   }
+  assert.equal(state.career.phase, 'offseason');
+  assert.equal(state.career.weekend, null);
+  store.beginSeason();
+  assert.equal(state.career.season, 2);
   assert.equal(state.career.round, 1);
+  assert.ok(state.career.weekend);
   assert.equal(state.career.champions.length, 1);
   const st1 = store.standings(1);
   assert.equal(state.career.champions[0].driver, st1.drivers[0].id);

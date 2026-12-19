@@ -1,12 +1,14 @@
 // App state: settings (localStorage) + careers in IndexedDB save slots with autosave.
 import { TEAMS } from '../data/teams.js';
-import { DRIVERS } from '../data/drivers.js';
+import { DRIVERS, FREE_AGENTS } from '../data/drivers.js';
 import { CIRCUITS, DEFAULT_CALENDAR } from '../data/circuits.js';
 import { defaultRegulations } from '../sim/regulations.js';
 import { createWeekend } from '../sim/weekend-session.js';
 import { deriveSeed } from '../sim/rng.js';
 import { buildRoundRecord } from '../career/season.js';
 import { standings as computeStandings, champions as computeChampions } from '../career/stats.js';
+import { createCareerWorld, worldView } from '../career/world.js';
+import { startSeason, afterRound, endSeason, finaliseOffseason } from '../career/manager.js';
 import {
   idbAdapter, memoryAdapter, migrateCareer, exportCareer, importCareer, summarise, SLOTS,
 } from '../store/saves.js';
@@ -126,23 +128,40 @@ export function firstFreeSlot() {
 
 // ---------------------------------------------------------------------------- world & career
 
+// The simulation view of the career world is rebuilt only when the world changes.
+let viewCache = { key: null, view: null };
 export function getWorld() {
   const c = state.career;
+  if (c?.world) {
+    const key = `${state.settings.slot}|${c.season}|${c.round}|${c.world.mutations ?? 0}`;
+    if (viewCache.key !== key || viewCache.world !== c.world) viewCache = { key, world: c.world, view: worldView(c.world) };
+    return viewCache.view;
+  }
   const teams = TEAMS.map((t) => (c?.identity && t.id === c.playerTeamId ? { ...t, ...c.identity } : t));
   return { teams, drivers: DRIVERS, circuits: CIRCUITS, regs: defaultRegulations() };
+}
+/** Call after any change to the career world (development, staff, contracts...). */
+export function touchWorld() {
+  if (state.career?.world) state.career.world.mutations = (state.career.world.mutations ?? 0) + 1;
 }
 
 export const calendar = () => DEFAULT_CALENDAR.map((id) => CIRCUITS.find((c) => c.id === id));
 export const teamById = (id) => getWorld().teams.find((t) => t.id === id);
-export const driverById = (id) => DRIVERS.find((d) => d.id === id);
+const ALL_DRIVERS = [...DRIVERS, ...FREE_AGENTS];
+export const driverById = (id) => state.career?.world?.drivers.find((d) => d.id === id) ?? ALL_DRIVERS.find((d) => d.id === id);
+export const ROUNDS = DEFAULT_CALENDAR.length;
+/** Context for career actions: completed rounds so far this season. */
+export const careerCtx = () => ({ season: state.career.season, round: state.career.round - 1, rounds: ROUNDS, playerTeamId: state.career.playerTeamId });
 export const playerTeam = () => (state.career ? teamById(state.career.playerTeamId) : null);
 export const currentCircuit = () => calendar()[(state.career.round - 1) % calendar().length];
 
 export async function startCareer({ option, teamId, identity, slot }) {
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0;
+  const world = createCareerWorld(seed, { playerTeamId: teamId, identity });
+  startSeason(world, 1);
   state.career = {
-    version: 3, created: new Date().toISOString(), option, playerTeamId: teamId, identity: identity ?? null,
-    seed, season: 1, round: 1, results: [], champions: [],
+    version: 4, created: new Date().toISOString(), option, playerTeamId: teamId, identity: identity ?? null,
+    seed, season: 1, round: 1, results: [], champions: [], world, phase: 'season',
   };
   state.career.weekend = newWeekend();
   state.settings.slot = slot ?? firstFreeSlot() ?? 'slot1';
@@ -159,19 +178,40 @@ export function newWeekend() {
   });
 }
 
-/** Bank the finished weekend into the championship and move to the next round. */
+/**
+ * Bank the finished weekend: championship record, then money, morale, development and AI
+ * decisions for every team. After the final round the career enters the off-season.
+ */
 export function completeRound() {
   const c = state.career;
-  c.results.push(buildRoundRecord(c.weekend, c.season));
-  if (c.round >= calendar().length) {
+  const rec = buildRoundRecord(c.weekend, c.season);
+  c.results.push(rec);
+  afterRound(c.world, rec, { season: c.season, round: c.round, rounds: ROUNDS, playerTeamId: c.playerTeamId, autoPlayer: false });
+  if (c.round >= ROUNDS) {
     const w = getWorld();
+    const st = computeStandings(c.results, c.season, w.drivers, w.teams);
     const champ = computeChampions(c.results, c.season, w.drivers, w.teams).find((x) => x.season === c.season);
     if (champ) c.champions.push(champ);
-    c.season += 1;
-    c.round = 1;
+    endSeason(c.world, c.season, st.teams.map((t) => t.id), Object.fromEntries(st.teams.map((t) => [t.id, t.pts])));
+    c.phase = 'offseason';
+    c.weekend = null;
   } else {
     c.round += 1;
+    c.weekend = newWeekend();
   }
+  touchWorld();
+  save();
+}
+
+/** Leave the off-season: AI market moves, unfilled seats are filled, and the new season starts. */
+export function beginSeason() {
+  const c = state.career;
+  if (c.phase !== 'offseason') return;
+  finaliseOffseason(c.world, { playerTeamId: c.playerTeamId, autoPlayer: false, rounds: ROUNDS });
+  c.season += 1;
+  c.round = 1;
+  c.phase = 'season';
+  touchWorld();
   c.weekend = newWeekend();
   save();
 }

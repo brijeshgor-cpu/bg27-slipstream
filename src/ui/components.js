@@ -80,3 +80,15 @@ export function attrBar(label, v, { max = 100, min = 60 } = {}) {
 export function teamDot(team) {
   return `<span class="teambar" style="background:${esc(team?.color ?? '#888')}"></span>`;
 }
+
+export const money = (x) => `${x < 0 ? '−' : ''}$${Math.abs(x).toFixed(Math.abs(x) >= 100 ? 0 : 1)}M`;
+
+/** Horizontal meter: used / limit, with an optional committed segment. */
+export function meter(used, limit, { committed = 0, label = '' } = {}) {
+  const u = Math.max(0, Math.min(100, used / limit * 100));
+  const c = Math.max(0, Math.min(100 - u, committed / limit * 100));
+  return `<div class="meter" role="img" aria-label="${esc(label)}"><i class="used" style="width:${u}%"></i><i class="committed" style="width:${c}%"></i></div>`;
+}
+
+/** Signed attribute change, e.g. +1.4 / −0.3. */
+export const delta = (v, d = 1) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(d)}`;

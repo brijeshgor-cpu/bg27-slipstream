@@ -37,6 +37,11 @@ function stepper(stage) {
 }
 
 export function render() {
+  if (state.career.phase === 'offseason' || !ws()) {
+    return `<div class="stack"><div><div class="eyebrow">Weekend</div><h1>Off-season</h1></div>
+      <div class="notice">No racing until the new season. Sort out drivers, staff and partners, then start the season from Home.</div>
+      <a class="btn primary" href="#/home">Go to the off-season plan</a></div>`;
+  }
   const w = ws();
   const c = C();
   const stage = displayStage();
@@ -56,6 +61,7 @@ export function render() {
 }
 
 export function mount(root) {
+  if (!ws()) return;
   const stage = displayStage();
   if (stage !== 'RACE' && stage !== 'SPRINT') return;
   const kind = kindOf(stage);

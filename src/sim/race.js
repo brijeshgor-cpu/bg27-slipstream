@@ -50,7 +50,7 @@ export class RaceEngine {
     this.stats = {
       overtakes: 0, lap1Gains: 0, passAttempts: 0, sc: 0, vsc: 0, redFlags: 0, pitStops: 0,
       collisions: 0, mistakes: 0, spins: 0, crashes: 0, mech: 0, punctures: 0, penalties: 0,
-      weatherStops: 0, scLaps: 0, vscLaps: 0, invariantViolations: 0, maxWetness: this.wetness,
+      weatherStops: 0, scLaps: 0, vscLaps: 0, invariantViolations: 0, maxWetness: this.wetness, orders: [],
     };
     this.pendingIncidents = [];
 
@@ -477,7 +477,10 @@ export class RaceEngine {
         const ta = tent.get(ahead);
         if (car.team.id === ahead.team.id && this.teamOrders[car.team.id] === 'swap' && tc < ta + 1.5) {
           this.teamOrders[car.team.id] = null;
-          const refuse = rand(seed, P.HOLD, ahead.idx, lap, 5) < Math.max(0, (ahead.driver.aggression - 55) / 100);
+          // Refusal: aggressive drivers and unhappy drivers (low morale) are likelier to say no.
+          const refuseP = Math.max(0, (ahead.driver.aggression - 55) / 100 + (60 - (ahead.driver.morale ?? 60)) / 200);
+          const refuse = rand(seed, P.HOLD, ahead.idx, lap, 5) < refuseP;
+          this.stats.orders.push({ lap, teamId: car.team.id, gave: ahead.id, gained: car.id, refused: refuse });
           if (refuse) {
             this.emit('team_orders', { car: ahead.id, message: `${ahead.driver.name} ignores the team order!`, significant: true });
           } else {

@@ -1,0 +1,836 @@
+{
+ "rows": [
+  {
+   "name": "Season ledger reconciles (cash = start + income - spend)",
+   "v": 0,
+   "lo": 0,
+   "hi": 0,
+   "pass": true,
+   "note": "Every team, every season"
+  },
+  {
+   "name": "Every team fields two drivers every season",
+   "v": 0,
+   "lo": 0,
+   "hi": 0,
+   "pass": true,
+   "note": ""
+  },
+  {
+   "name": "Morale stays within 0-100",
+   "v": 0,
+   "lo": 0,
+   "hi": 0,
+   "pass": true,
+   "note": ""
+  },
+  {
+   "name": "Max team cash at season end ($M)",
+   "v": 48.6,
+   "lo": null,
+   "hi": 150,
+   "pass": true,
+   "note": "No runaway budgets"
+  },
+  {
+   "name": "Min team cash at season end ($M)",
+   "v": 8.1,
+   "lo": -15,
+   "hi": null,
+   "pass": true,
+   "note": "No team spirals into debt"
+  },
+  {
+   "name": "Top sponsor income, last vs first season (x)",
+   "v": 1.3,
+   "lo": 0.6,
+   "hi": 1.6,
+   "pass": true,
+   "note": "Sponsorship bounded"
+  },
+  {
+   "name": "Seasons where the 3 richest teams spend ≥96% of the cap (%)",
+   "v": 93,
+   "lo": 80,
+   "hi": 100,
+   "pass": true,
+   "note": "The cost cap binds top teams"
+  },
+  {
+   "name": "AI cost-cap fines ($M, total)",
+   "v": 0,
+   "lo": 0,
+   "hi": 0,
+   "pass": true,
+   "note": "AI teams never breach"
+  },
+  {
+   "name": "Car performance spread, best vs worst (min, pts)",
+   "v": 2.82,
+   "lo": 2.5,
+   "hi": null,
+   "pass": true,
+   "note": "Field never collapses to identical cars"
+  },
+  {
+   "name": "Car performance spread, best vs worst (max, pts)",
+   "v": 9.98,
+   "lo": null,
+   "hi": 15,
+   "pass": true,
+   "note": "Field never runs away"
+  },
+  {
+   "name": "Teams with a top-3 constructors finish",
+   "v": 7,
+   "lo": 5,
+   "hi": 10,
+   "pass": true,
+   "note": "The order changes over time"
+  },
+  {
+   "name": "Distinct champion teams",
+   "v": 4,
+   "lo": 3,
+   "hi": 10,
+   "pass": true,
+   "note": "Phase 5 adds ageing and regulation changes"
+  },
+  {
+   "name": "Backmarker reaches P7+ in seasons 3-6, good management (%)",
+   "v": 50,
+   "lo": 50,
+   "hi": 100,
+   "pass": true,
+   "note": "12 seeds"
+  },
+  {
+   "name": "Same, poor management (%)",
+   "v": 8.33,
+   "lo": 0,
+   "hi": 40,
+   "pass": true,
+   "note": "Management must matter"
+  },
+  {
+   "name": "Management effect (good - poor, points)",
+   "v": 41.67,
+   "lo": 25,
+   "hi": 100,
+   "pass": true,
+   "note": ""
+  },
+  {
+   "name": "Simulation cost per season (s)",
+   "v": 0.34,
+   "lo": 0,
+   "hi": 1.5,
+   "pass": true,
+   "note": "100 seasons in 34 s"
+  }
+ ],
+ "champions": [
+  {
+   "season": 1,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 2,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 3,
+   "driver": "THO",
+   "team": "AUR"
+  },
+  {
+   "season": 4,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 5,
+   "driver": "KOV",
+   "team": "AUR"
+  },
+  {
+   "season": 6,
+   "driver": "DUA",
+   "team": "MER"
+  },
+  {
+   "season": 7,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 8,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 9,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 10,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 11,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 12,
+   "driver": "THO",
+   "team": "AUR"
+  },
+  {
+   "season": 13,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 14,
+   "driver": "KOV",
+   "team": "AUR"
+  },
+  {
+   "season": 15,
+   "driver": "THO",
+   "team": "AUR"
+  },
+  {
+   "season": 16,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 17,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 18,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 19,
+   "driver": "KOV",
+   "team": "AUR"
+  },
+  {
+   "season": 20,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 21,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 22,
+   "driver": "KOV",
+   "team": "AUR"
+  },
+  {
+   "season": 23,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 24,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 25,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 26,
+   "driver": "THO",
+   "team": "KES"
+  },
+  {
+   "season": 27,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 28,
+   "driver": "DUA",
+   "team": "AUR"
+  },
+  {
+   "season": 29,
+   "driver": "THO",
+   "team": "VAL"
+  },
+  {
+   "season": 30,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 31,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 32,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 33,
+   "driver": "THO",
+   "team": "KES"
+  },
+  {
+   "season": 34,
+   "driver": "KOV",
+   "team": "KES"
+  },
+  {
+   "season": 35,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 36,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 37,
+   "driver": "KOV",
+   "team": "KES"
+  },
+  {
+   "season": 38,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 39,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 40,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 41,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 42,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 43,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 44,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 45,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 46,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 47,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 48,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 49,
+   "driver": "THO",
+   "team": "VAL"
+  },
+  {
+   "season": 50,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 51,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 52,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 53,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 54,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 55,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 56,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 57,
+   "driver": "THO",
+   "team": "VAL"
+  },
+  {
+   "season": 58,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 59,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 60,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 61,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 62,
+   "driver": "ARA",
+   "team": "VAL"
+  },
+  {
+   "season": 63,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 64,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 65,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 66,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 67,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 68,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 69,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 70,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 71,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 72,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 73,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 74,
+   "driver": "THO",
+   "team": "VAL"
+  },
+  {
+   "season": 75,
+   "driver": "THO",
+   "team": "VAL"
+  },
+  {
+   "season": 76,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 77,
+   "driver": "LAU",
+   "team": "VAL"
+  },
+  {
+   "season": 78,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 79,
+   "driver": "THO",
+   "team": "VAL"
+  },
+  {
+   "season": 80,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 81,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 82,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 83,
+   "driver": "THO",
+   "team": "VAL"
+  },
+  {
+   "season": 84,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 85,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 86,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 87,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 88,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 89,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 90,
+   "driver": "THO",
+   "team": "VAL"
+  },
+  {
+   "season": 91,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 92,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 93,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 94,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 95,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 96,
+   "driver": "DUA",
+   "team": "VAL"
+  },
+  {
+   "season": 97,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 98,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 99,
+   "driver": "KOV",
+   "team": "VAL"
+  },
+  {
+   "season": 100,
+   "driver": "KOV",
+   "team": "VAL"
+  }
+ ],
+ "good": {
+  "rate": 50,
+  "rows": [
+   [
+    9,
+    8,
+    8,
+    7,
+    9,
+    10
+   ],
+   [
+    10,
+    8,
+    10,
+    8,
+    7,
+    7
+   ],
+   [
+    10,
+    10,
+    10,
+    10,
+    9,
+    9
+   ],
+   [
+    9,
+    9,
+    10,
+    9,
+    9,
+    8
+   ],
+   [
+    10,
+    10,
+    10,
+    10,
+    8,
+    10
+   ],
+   [
+    9,
+    9,
+    9,
+    7,
+    9,
+    7
+   ],
+   [
+    10,
+    10,
+    10,
+    10,
+    9,
+    9
+   ],
+   [
+    8,
+    10,
+    8,
+    9,
+    5,
+    6
+   ],
+   [
+    8,
+    9,
+    10,
+    10,
+    9,
+    9
+   ],
+   [
+    9,
+    10,
+    10,
+    9,
+    8,
+    9
+   ],
+   [
+    9,
+    10,
+    9,
+    10,
+    9,
+    7
+   ],
+   [
+    10,
+    9,
+    10,
+    10,
+    7,
+    8
+   ]
+  ]
+ },
+ "poor": {
+  "rate": 8.333333333333332,
+  "rows": [
+   [
+    9,
+    9,
+    10,
+    10,
+    10,
+    10
+   ],
+   [
+    10,
+    9,
+    10,
+    10,
+    10,
+    9
+   ],
+   [
+    9,
+    10,
+    9,
+    10,
+    10,
+    10
+   ],
+   [
+    9,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   [
+    10,
+    9,
+    10,
+    10,
+    10,
+    10
+   ],
+   [
+    10,
+    10,
+    10,
+    10,
+    10,
+    9
+   ],
+   [
+    10,
+    10,
+    10,
+    9,
+    10,
+    10
+   ],
+   [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   [
+    9,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   [
+    9,
+    10,
+    10,
+    10,
+    7,
+    7
+   ],
+   [
+    9,
+    10,
+    9,
+    10,
+    10,
+    10
+   ],
+   [
+    10,
+    10,
+    8,
+    9,
+    10,
+    10
+   ]
+  ]
+ }
+}

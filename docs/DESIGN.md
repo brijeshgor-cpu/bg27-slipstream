@@ -2,7 +2,7 @@
 
 *Every decision. Every tenth. Every race.*
 
-Status: **Phases 1–3 implemented: core simulation, race weekend experience, and career persistence with sprint weekends.** The simulation passes 33/33 acceptance criteria over 2,400 races and 40 seasons (`npm run validate`). The app passes an end-to-end browser test at phone and desktop sizes (`npm run e2e`).
+Status: **Phases 1–4 implemented: core simulation, race weekend experience, career persistence with sprint weekends, and team management (development, facilities, staff, finance and cost cap, sponsors, contracts, morale).** The simulation passes 33/33 acceptance criteria over 2,400 races and 40 seasons (`npm run validate`). The app passes an end-to-end browser test at phone and desktop sizes (`npm run e2e`).
 
 ---
 
@@ -176,8 +176,8 @@ Latest run (base seed 20261219): **33/33 pass**. Selected values:
 |---|---|---|
 | **1 — Core simulation** ✅ | RNG, data, performance model, tyres, weather, qualifying, race engine, incidents, race control, AI strategy, validation harness, unit tests | All acceptance criteria pass; 0 invariant violations; < 25 ms per weekend |
 | **2 — Race weekend experience** ✅ | PWA shell (manifest, service worker, offline), design system (graphite/red, dark/light), Home/Weekend views, practice programmes that reveal deg/pace/form with error that shrinks with laps run, quali UI, strategy briefing with stint timelines, Web Worker engine, SVG circuit + interpolated markers, live timing, speed controls, auto-pause on significant events, engineer feed, post-race analysis | 60 fps on a mid-range phone at 10×; no horizontal scroll at 320 px; live race UI driven 100% by engine snapshots |
-| **3 — Championship mode** | Calendar incl. sprint format, standings, persistent stats and records, IndexedDB save slots, autosave, export/import | Save/load round-trip identical; season stats reconcile exactly with race results |
-| **4 — Team management** | Development projects (6 areas, cost, duration, uncertainty, trade-offs), facilities, staff (TD, chief designer, race engineers, sporting director), finances, cost cap, sponsors, contracts, driver morale/confidence | 100-season headless run: no runaway budgets, the cost cap binds top teams, a backmarker can reach the midfield in 3–6 seasons with good management |
+| **3 — Championship mode** ✅ | Calendar incl. sprint format, standings, persistent stats and records, IndexedDB save slots, autosave, export/import | Save/load round-trip identical; season stats reconcile exactly with race results |
+| **4 — Team management** ✅ | Development projects (6 areas, cost, duration, uncertainty, trade-offs), facilities, staff (TD, chief designer, race engineers, sporting director), finances, cost cap, sponsors, contracts, driver morale/confidence | 100-season headless run: no runaway budgets, the cost cap binds top teams, a backmarker can reach the midfield in 3–6 seasons with good management |
 | **5 — Full career** | Unlimited seasons, ageing/peak/decline/retirement, junior pipeline, AI team management, regulation changes, job offers, dismissal, history | 200-season run: stable driver-rating distribution, 5+ champion teams per 50 seasons, no data growth beyond budget |
 | **6 — Refinement** | Strategy Replay (counterfactual on the same seeds), Breaking Point dilemmas, legacy score, AI polish, balance, performance | Counterfactual variance documented; dilemma repetition rate < 1 per 3 seasons |
 
@@ -239,12 +239,54 @@ Latest run (base seed 20261219): **33/33 pass**. Selected values:
 
 **Calendar change**: sprint rounds reduced from 8 to 6 (ARD and CAP are now standard weekends), in line with the real-world format.
 
-## 8. Running the project
+## 8. Phase 4 notes
+
+**Model** (`src/career/`, all pure and headless; the same functions serve the player and the AI):
+
+| Module | What it does |
+|---|---|
+| `world.js` | Persistent career world: per team car, facilities (3 × level 1–5), 4 key staff, cash and ledger, sponsors, projects, history; per driver contract and morale. `worldView()` produces the plain shape the race sim consumes. |
+| `development.js` | 6 areas × 3 sizes (update / package / concept). Each has a cost, duration, expected gain, uncertainty (one seeded draw per project) and trade-offs (aero packages add drag, power costs reliability). |
+| `staff.js` | Technical Director (gain quality and predictability), Chief Designer (time, cost, trade-offs), Head of Race Engineering (practice learning and set-up), Sporting Director (strategy competence). Every effect is a visible multiplier. |
+| `finance.js` | $130M cost cap covering staff, operations, upkeep and development. Driver salaries, construction and fines sit outside it. Income is prize money (previous position), sponsors (value ∝ reputation², target bonuses) and owner backing (owners top up lean budgets and take cash from hoarders). |
+| `market.js` | Driver rating and salary, team attractiveness, and acceptance probability (money vs demand, ambition vs team standing, morale, security). Morale moves with results vs expectation, the teammate battle and team orders; confidence (in the pace model) follows morale. Low morale makes swap orders likelier to be refused. |
+| `ai.js` | AI management. Project choice by value per dollar, quality set by a hidden management rating; facility investment; staff hiring with salary premiums; sponsor choice; the driver market. |
+| `manager.js` | Per-round banking (money, morale, projects, construction, AI moves), season end (prize positions, sponsors, reputation, cap check, normalisation), off-season (offers, market), and the season start. |
+
+**Balance comes from visible rules, never hidden help:**
+- **Diminishing returns.** Each project's gain scales with headroom to a technical limit of 97, so cars far behind develop faster per dollar.
+- **Sliding aero-testing allowance.** 70–115% by constructors' position.
+- **Cost cap.** Binds the richest teams in 93% of seasons.
+- **Season-end normalisation.** The whole field moves on, so only relative gains carry over.
+
+**Calibration findings** (from 100-season runs with `npm run validate:career`):
+- **Poverty trap at the bottom.** The last-placed team spiralled down. Fixed with stronger catch-up, flatter prize money and cheaper facilities that also boost project gains.
+- **Runaway sponsor renewals.** Renewals compounded at +5% a year. They are now capped at 20% above the fresh market value.
+- **Management didn't matter.** The default AI was already near-optimal, so good and poor management produced the same results. Management quality now affects:
+  - how much of the budget is used
+  - how often a project choice is misjudged
+  - whether reliability is valued by the points at stake
+  - salary premiums for drivers and staff
+  - investment in facilities
+- **Mid-season cap breaches by the AI.** Upkeep rises when an upgrade completes, which pushed AI teams over. They now keep a $1M margin.
+
+**Exit criteria:** all 16 career criteria pass over 100 seasons (`reports/career-validation-latest.md`):
+- Ledgers reconcile exactly for every team and season.
+- No runaway budgets: cash stays between $8M and $49M.
+- The cap binds the top teams.
+- The car performance spread stays between 2.8 and 10 points.
+- A well-managed backmarker reaches P7 or better within 3–6 seasons in 50% of seeds, against 8% with poor management.
+
+**Known issue for Phase 5:** title dominance. Valkyr won 87 of 100 titles because its star driver never ages. Ageing, retirement, juniors and regulation changes are the planned remedies, and Phase 5 adds a title-share criterion.
+
+## 9. Running the project
 
 ```bash
 npm test                    # unit tests (determinism, invariants, rules, no player advantage, decision impact)
 npm run validate            # full validation (≈45 s): 2,400 races + 40 seasons → reports/
 npm run validate:quick      # ≈10 s
+npm run validate:career     # 100-season career + backmarker test (≈2 min)
+npm run validate:career:quick
 npm run serve               # then open http://localhost:8123
 npm run e2e                 # browser test (needs the server running + Playwright)
 npm run build:sw            # regenerate the offline cache list after changing app files

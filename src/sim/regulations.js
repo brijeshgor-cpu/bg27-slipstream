@@ -60,7 +60,7 @@ export function defaultRegulations() {
       sprint: ['FP1', 'SQ', 'S', 'Q', 'R'],
     },
     // Financial regulations (used from Phase 4)
-    costCap: 140_000_000,
+    costCap: 130_000_000,
     aeroTestingSliding: [0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15],
   };
 }

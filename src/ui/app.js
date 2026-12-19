@@ -1,5 +1,5 @@
 // SLIPSTREAM app shell: hash router, five sections, delegated actions.
-import { state, save, flush, init, playerTeam } from './store.js';
+import { state, save, flush, init, playerTeam, touchWorld } from './store.js';
 import { ICONS, esc } from './components.js';
 import * as onboarding from './views/onboarding.js';
 import * as home from './views/home.js';
@@ -67,13 +67,13 @@ document.addEventListener('click', (ev) => {
   if (!fn) return;
   ev.preventDefault();
   const rerender = fn(el, ev);
-  if (rerender !== false) { save(); renderMain(); }
+  if (rerender !== false) { touchWorld(); save(); renderMain(); }
 });
 document.addEventListener('change', (ev) => {
   const el = ev.target.closest('[data-change]');
   if (!el || !current?.actions) return;
   const fn = current.actions[el.dataset.change];
-  if (fn && fn(el, ev) !== false) { save(); renderMain(); }
+  if (fn && fn(el, ev) !== false) { touchWorld(); save(); renderMain(); }
 });
 
 /** Re-render only the main content (keeps shell + scroll position). */

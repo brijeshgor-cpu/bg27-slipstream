@@ -120,7 +120,44 @@ await p.waitForSelector('text=Welcome back');
 await shot('19-welcome-back');
 await p.click('[data-act="load"] >> nth=0');
 await p.waitForSelector('.nav');
-for (const s of ['factory', 'team']) { await p.goto(`${BASE}/index.html#/${s}`); await p.waitForTimeout(300); await shot(`10-${s}`); }
+// Phase 4: factory (start a project), team tabs.
+await p.goto(`${BASE}/index.html#/factory`);
+await p.waitForSelector('text=Cost cap');
+await shot('20-factory');
+await p.click('summary >> text=Start a project');
+await p.click('[data-act="area"][data-arg="aero"]');
+await p.waitForSelector('[data-act="start"][data-arg="major"]');
+await shot('21-factory-quotes');
+await p.click('[data-act="start"][data-arg="major"]');
+await p.waitForSelector('text=races to go');
+await shot('22-factory-project');
+await p.goto(`${BASE}/index.html#/team`);
+for (const tab of ['drivers', 'staff', 'money', 'partners']) {
+  await p.click(`[data-act="tab"][data-arg="${tab}"]`);
+  await p.waitForTimeout(150);
+  await shot(`23-team-${tab}`);
+}
+// Simulate to the end of the season and through the off-season.
+for (let guard = 0; guard < 30; guard++) {
+  await p.goto(`${BASE}/index.html#/weekend`);
+  if (await p.$('text=Off-season')) break;
+  await p.click('[data-act="simAll"]');
+  await p.waitForSelector('[data-act="next"]');
+  await p.click('[data-act="next"] >> nth=0');
+  await p.waitForSelector('.nav');
+}
+await p.goto(`${BASE}/index.html#/home`);
+await p.waitForSelector('[data-act="begin"]');
+await shot('24-offseason');
+await p.goto(`${BASE}/index.html#/team`);
+await p.click('[data-act="tab"][data-arg="partners"]');
+if (await p.$('[data-act="sponsor"]')) await p.click('[data-act="sponsor"] >> nth=0');
+await p.click('[data-act="tab"][data-arg="drivers"]');
+await shot('25-market');
+await p.goto(`${BASE}/index.html#/home`);
+await p.click('[data-act="begin"]');
+await p.waitForSelector('text=Season 2');
+await shot('26-season2');
 // Desktop
 const d = await ctx.newPage(); await d.setViewportSize({ width: 1440, height: 900 });
 d.on('pageerror', (e) => errors.push('DESKTOP ' + e.message));

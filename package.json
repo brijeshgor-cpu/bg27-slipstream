@@ -11,6 +11,8 @@
     "demo": "node tools/demo-race.js",
     "e2e": "NODE_PATH=$(npm root -g) node tools/e2e.mjs",
     "serve": "python3 -m http.server 8123",
-    "build:sw": "node tools/build-sw.js"
+    "build:sw": "node tools/build-sw.js",
+    "validate:career": "node tools/validate-career.js",
+    "validate:career:quick": "node tools/validate-career.js --quick"
   }
 }

@@ -1,9 +1,11 @@
 // Save format, migration and storage adapters (IndexedDB in the browser, memory in tests).
 import { hashString } from '../sim/rng.js';
 import { normaliseRecord } from '../career/season.js';
+import { createCareerWorld } from '../career/world.js';
+import { startSeason } from '../career/manager.js';
 
 export const SAVE_FORMAT = 'slipstream-save';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SLOTS = ['slot1', 'slot2', 'slot3'];
 
 /** Bring any older career object up to the current shape. Pure. */
@@ -17,6 +19,13 @@ export function migrateCareer(c) {
     delete out.history;
     if (out.weekend && !out.weekend.format) out.weekend = { ...out.weekend, format: 'standard', version: 2 };
     out.version = 3;
+  }
+  if (out.version < 4) {
+    // Phase 4: the career gains a persistent world (development, money, staff, contracts).
+    out.world = createCareerWorld(out.seed, { playerTeamId: out.playerTeamId, identity: out.identity });
+    startSeason(out.world, out.season);
+    out.phase = 'season';
+    out.version = 4;
   }
   return out;
 }

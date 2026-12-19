@@ -17,6 +17,7 @@ export function buildRoundRecord(ws, season) {
     race: ws.result.rows.map(row),
     fastest: ws.result.fastest ? { car: ws.result.fastest.car, time: ws.result.fastest.time, lap: ws.result.fastest.lap } : null,
     stats: { overtakes: ws.result.stats.overtakes, sc: ws.result.stats.sc, vsc: ws.result.stats.vsc, redFlags: ws.result.stats.redFlags },
+    orders: [...(ws.sprintResult?.stats.orders ?? []), ...(ws.result.stats.orders ?? [])],
   };
 }
 
