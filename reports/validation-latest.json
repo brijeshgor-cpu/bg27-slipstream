@@ -1,0 +1,271 @@
+{
+  "base": 20261219,
+  "races": 2400,
+  "seasons": 40,
+  "criteria": [
+    {
+      "name": "Determinism: identical seed → identical race",
+      "value": 1,
+      "lo": 1,
+      "hi": 1,
+      "pass": true,
+      "note": "Must be exact"
+    },
+    {
+      "name": "Different seed → different race",
+      "value": 1,
+      "lo": 1,
+      "hi": 1,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "Gap/order invariant violations",
+      "value": 0,
+      "lo": 0,
+      "hi": 0,
+      "pass": true,
+      "note": "Order must equal cumulative time order every lap"
+    },
+    {
+      "name": "Q1 spread, fastest→slowest (% of lap)",
+      "value": 1.8740755644739402,
+      "lo": 0.9,
+      "hi": 2.6,
+      "pass": true,
+      "note": "Modern era typically ~1.2–2.0%"
+    },
+    {
+      "name": "Teammate quali gap, median (s)",
+      "value": 0.17460024279539965,
+      "lo": 0.1,
+      "hi": 0.4,
+      "pass": true,
+      "note": "Typically ~0.15–0.30s"
+    },
+    {
+      "name": "Pole sitter wins (%)",
+      "value": 51.916666666666664,
+      "lo": 35,
+      "hi": 60,
+      "pass": true,
+      "note": "Hybrid/ground-effect eras ~40–55%"
+    },
+    {
+      "name": "Winner from front row (%)",
+      "value": 76.91666666666667,
+      "lo": 55,
+      "hi": 85,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "Winner from top 3 (%)",
+      "value": 87.375,
+      "lo": 70,
+      "hi": 93,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "Winner from outside top 10 (%)",
+      "value": 1.1666666666666667,
+      "lo": 0,
+      "hi": 3,
+      "pass": true,
+      "note": "Rare; mostly chaotic/wet races"
+    },
+    {
+      "name": "Grid vs finish Spearman (finishers)",
+      "value": 0.8703818369453045,
+      "lo": 0.55,
+      "hi": 0.88,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "On-track overtakes per race (excl. lap 1)",
+      "value": 42.2075,
+      "lo": 15,
+      "hi": 55,
+      "pass": true,
+      "note": "Era averages ~25–45"
+    },
+    {
+      "name": "Overtakes vs circuit difficulty (Pearson)",
+      "value": -0.951285766711156,
+      "lo": -1,
+      "hi": -0.6,
+      "pass": true,
+      "note": "Harder circuits must produce fewer passes"
+    },
+    {
+      "name": "Easiest/hardest circuit overtake ratio",
+      "value": 9.724477244772448,
+      "lo": 3,
+      "hi": 100,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "Pit stops per finisher (dry races)",
+      "value": 1.5769735439549188,
+      "lo": 1.1,
+      "hi": 2.1,
+      "pass": true,
+      "note": "Typically ~1.3–1.8"
+    },
+    {
+      "name": "Stops vs race tyre-wear load (Pearson)",
+      "value": 0.5286722896841088,
+      "lo": 0.45,
+      "hi": 1,
+      "pass": true,
+      "note": "Wear load = deg × race distance; traffic cost lowers stops at tight tracks"
+    },
+    {
+      "name": "Races with ≥1 safety car (%)",
+      "value": 58.875,
+      "lo": 30,
+      "hi": 60,
+      "pass": true,
+      "note": "~40–50% across a modern calendar"
+    },
+    {
+      "name": "Races with ≥1 VSC (%)",
+      "value": 32.54166666666667,
+      "lo": 15,
+      "hi": 45,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "Races with a red flag (%)",
+      "value": 7.083333333333333,
+      "lo": 2,
+      "hi": 12,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "Retirements per race",
+      "value": 1.8479166666666667,
+      "lo": 1.2,
+      "hi": 3.5,
+      "pass": true,
+      "note": "~1.5–3 in recent seasons"
+    },
+    {
+      "name": "Mechanical retirements per race",
+      "value": 0.53125,
+      "lo": 0.3,
+      "hi": 1.4,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "Winning margin, median (s)",
+      "value": 4.4875746077996155,
+      "lo": 2,
+      "hi": 12,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "Lapped finishers per race",
+      "value": 1.92125,
+      "lo": 1,
+      "hi": 10,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "Race duration, mean (min)",
+      "value": 92.75788835450992,
+      "lo": 80,
+      "hi": 115,
+      "pass": true,
+      "note": "Approx. 1h20–1h50 incl. SCs"
+    },
+    {
+      "name": "Race fastest lap vs pole (% slower)",
+      "value": 2.9341284064929427,
+      "lo": 1,
+      "hi": 4,
+      "pass": true,
+      "note": "Race laps carry fuel & race modes"
+    },
+    {
+      "name": "Wet races (%)",
+      "value": 14.291666666666666,
+      "lo": 5,
+      "hi": 20,
+      "pass": true,
+      "note": "Calendar-weighted rain chance"
+    },
+    {
+      "name": "Weather-related stops per wet race",
+      "value": 49.64431486880466,
+      "lo": 5,
+      "hi": 60,
+      "pass": true,
+      "note": "Teams must react to rain"
+    },
+    {
+      "name": "Circuit-specific car swing, AUR vs VAL (positions)",
+      "value": 1.8966666666666665,
+      "lo": 0.8,
+      "hi": 10,
+      "pass": true,
+      "note": "Low-drag car must gain at fast tracks"
+    },
+    {
+      "name": "Teammate race H2H, stronger driver share (mean)",
+      "value": 0.6486561586336095,
+      "lo": 0.52,
+      "hi": 0.85,
+      "pass": true,
+      "note": "Better driver usually, not always, ahead"
+    },
+    {
+      "name": "Distinct winners per season (mean)",
+      "value": 5.825,
+      "lo": 3,
+      "hi": 9,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "Best car (VAL) title share (%)",
+      "value": 85,
+      "lo": 40,
+      "hi": 95,
+      "pass": true,
+      "note": "Static cars: favoured, not guaranteed"
+    },
+    {
+      "name": "Distinct champion teams across seasons",
+      "value": 2,
+      "lo": 2,
+      "hi": 10,
+      "pass": true,
+      "note": "Upsets must be possible"
+    },
+    {
+      "name": "Title margin, median (pts)",
+      "value": 99,
+      "lo": 10,
+      "hi": 150,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "name": "Race sim time, mean (ms, qualifying+race)",
+      "value": 13.0068921679167,
+      "lo": 0,
+      "hi": 25,
+      "pass": true,
+      "note": "Must support thousands of races"
+    }
+  ]
+}

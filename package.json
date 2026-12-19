@@ -1,0 +1,13 @@
+{
+  "name": "slipstream",
+  "version": "0.1.0",
+  "description": "SLIPSTREAM - motorsport management simulator (Phase 1: core simulation engine)",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "validate": "node tools/validate.js",
+    "validate:quick": "node tools/validate.js --races 600 --seasons 10",
+    "demo": "node tools/demo-race.js"
+  }
+}
