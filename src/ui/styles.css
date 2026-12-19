@@ -842,3 +842,7 @@ main:has(.race-screen) { padding-top: 10px; padding-bottom: 8px; }
 .map-lead { position: absolute; top: 2px; left: 4px; max-width: calc(100% - 8px); padding: 2px 8px 2px 2px; border-radius: 8px; background: color-mix(in srgb, var(--surface) 88%, transparent); z-index: 1; font-size: 12px; display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; pointer-events: none; }
 .map-lead b { overflow: hidden; text-overflow: ellipsis; }
 .map-lead .ml-k { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #fff; background: #E0A800; border-radius: 5px; padding: 1px 5px; }
+.race-screen .dc-sc { padding: 3px 4px 3px 8px; font-size: 12.5px; gap: 6px; }
+.race-screen .dc-sc > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.race-screen .dc-sc .btn.small { min-height: 26px; padding: 0 8px; flex: none; }
+.race-hud .flag-banner { padding: 2px 10px; font-size: 12px; }

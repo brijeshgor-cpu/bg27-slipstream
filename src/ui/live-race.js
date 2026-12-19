@@ -423,8 +423,8 @@ function driverCard(c, snap, id) {
     const lost = running.filter((y) => y.pos > x.pos && y.t - x.t < loss).length;
     const label = neutral === 'SC' ? 'Safety car' : 'VSC';
     scRow = `<div class="dc-sc ${lost ? 'cost' : 'free'}">
-      <span><b>${label}:</b> a stop costs ~${Math.round(loss)}s, not ~${Math.round(full)}s. Box now: rejoin <b>P${x.pos + lost}</b> ${lost ? `<span class="bad-t">(lose ${lost} place${lost > 1 ? 's' : ''})</span>` : '<span class="good-t">(no places lost)</span>'}</span>
-      <button class="btn small ${lost ? '' : 'primary'}" data-live="box" data-driver="${id}">Box for ${tyre(sel)}</button></div>`;
+      <span title="Under the ${label} a stop costs ~${Math.round(loss)}s instead of ~${Math.round(full)}s"><b>${label}</b> stop ~${Math.round(loss)}s <span class="muted">(not ${Math.round(full)}s)</span> → <b>P${x.pos + lost}</b> ${lost ? `<span class="bad-t">−${lost}</span>` : '<span class="good-t">no loss</span>'}</span>
+      <button class="btn small ${lost ? '' : 'primary'}" data-live="box" data-driver="${id}">Box ${tyre(sel)}</button></div>`;
   }
   const pitInfo = pend
     ? `<b class="accent">Boxing end of lap ${pend.lap}</b> for ${tyre(pend.compound)}`
