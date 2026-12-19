@@ -1,7 +1,7 @@
 # SLIPSTREAM simulation validation report
 
 Races: 2400 (24 circuits) · Seasons: 40 × 22 rounds · Base seed: 20261219
-Wall time: races 25.7s, seasons 9.2s
+Wall time: races 28.0s, seasons 10.8s
 
 **33/33 acceptance criteria passed**
 
@@ -39,7 +39,7 @@ Wall time: races 25.7s, seasons 9.2s
 | Best car (VAL) title share (%) | 87.50 | 40–95 | PASS | Static cars: favoured, not guaranteed |
 | Distinct champion teams across seasons | 2 | 2–10 | PASS | Upsets must be possible |
 | Title margin, median (pts) | 97.50 | 10–150 | PASS |  |
-| Race sim time, mean (ms, qualifying+race) | 10.65 | 0–25 | PASS | Must support thousands of races |
+| Race sim time, mean (ms, qualifying+race) | 11.59 | 0–25 | PASS | Must support thousands of races |
 
 ## Overtakes and stops by circuit
 

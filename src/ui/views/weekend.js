@@ -3,14 +3,17 @@ import {
   esc, lapTime, raceTime, gapStr, tyre, stintTimeline, planStints, lineChart, teamDot, ICONS,
 } from '../components.js';
 import {
-  PROGRAMMES, SESSIONS, runPractice, skipPractice, runQualifying, raceBriefing, raceConfig, insights,
+  PROGRAMMES, SESSIONS, FORMATS, KINDS, practiceCount, kindLaps, runPractice, skipPractice, runQualifying,
+  raceBriefing, raceConfig, finishRace, continueFrom, autoComplete, insights,
 } from '../../sim/weekend-session.js';
 import { COMPOUNDS } from '../../sim/regulations.js';
 import * as live from '../live-race.js';
 import { navigate, renderMain } from '../app.js';
 
 const ui = { programme: 'balanced' };
-const STEPS = [['FP1', 'FP1'], ['FP2', 'FP2'], ['FP3', 'FP3'], ['Q', 'Quali'], ['BRIEFING', 'Brief'], ['RACE', 'Race'], ['POST', 'Result']];
+const STEP_LABEL = { FP1: 'FP1', FP2: 'FP2', FP3: 'FP3', SQ: 'SQ', SBRIEF: 'Brief', SPRINT: 'Sprint', SPOST: 'Res', Q: 'Quali', BRIEFING: 'Brief', RACE: 'Race', POST: 'Result' };
+const STAGE_KIND = { SQ: 'sprint', SBRIEF: 'sprint', SPRINT: 'sprint', SPOST: 'sprint', Q: 'gp', BRIEFING: 'gp', RACE: 'gp', POST: 'gp' };
+const QSTAGE = { gp: 'Q', sprint: 'SQ' };
 
 const ws = () => state.career.weekend;
 const W = () => getWorld();
@@ -18,15 +21,19 @@ const C = () => currentCircuit();
 const myTeam = () => state.career.playerTeamId;
 const surname = (id) => driverById(id)?.name.split(' ').slice(-1)[0] ?? id;
 
+const kindOf = (stage) => STAGE_KIND[stage] ?? 'gp';
+
 function displayStage() {
   const w = ws();
-  if (w.stage === 'BRIEFING' && !w.qualiSeen) return 'Q';
+  const kind = STAGE_KIND[w.stage];
+  if (kind && w.stage === KINDS[kind].brief && !w[KINDS[kind].seen]) return QSTAGE[kind];
   return w.stage;
 }
 
 function stepper(stage) {
-  const idx = STEPS.findIndex((s) => s[0] === stage);
-  return `<div class="stepper">${STEPS.map(([id, label], i) => `<div class="s ${i < idx ? 'done' : i === idx ? 'now' : ''}">${label}</div>`).join('')}</div>`;
+  const order = FORMATS[ws().format ?? 'standard'].order;
+  const idx = order.indexOf(stage);
+  return `<div class="stepper ${order.length > 7 ? 'dense' : ''}">${order.map((id, i) => `<div class="s ${i < idx ? 'done' : i === idx ? 'now' : ''}">${STEP_LABEL[id]}</div>`).join('')}</div>`;
 }
 
 export function render() {
@@ -34,35 +41,41 @@ export function render() {
   const c = C();
   const stage = displayStage();
   let body;
+  const kind = kindOf(stage);
   if (SESSIONS.includes(stage)) body = practiceView();
-  else if (stage === 'Q') body = qualiView();
-  else if (stage === 'BRIEFING') body = briefingView();
-  else if (stage === 'RACE') body = '<div id="live-root"></div>';
-  else body = postView();
+  else if (stage === 'Q' || stage === 'SQ') body = qualiView(kind);
+  else if (stage === 'BRIEFING' || stage === 'SBRIEF') body = briefingView(kind);
+  else if (stage === 'RACE' || stage === 'SPRINT') body = '<div id="live-root"></div>';
+  else body = postView(kind);
+  const sprint = w.format === 'sprint';
   return `<div class="stack">
-    <div><div class="eyebrow">Round ${w.round} · ${esc(c.location)}</div><h1>${esc(c.name)}</h1></div>
+    <div><div class="eyebrow">Round ${w.round} · ${esc(c.location)}${sprint ? ' · <span class="badge red" style="vertical-align:1px">Sprint weekend</span>' : ''}</div><h1>${esc(c.name)}</h1></div>
     ${stepper(stage)}
     ${body}
   </div>`;
 }
 
 export function mount(root) {
-  if (displayStage() === 'RACE') {
-    const host = root.querySelector('#live-root');
-    live.mount(host, {
-      key: `${state.career.season}-${ws().round}`,
-      makeConfig: () => raceConfig(ws(), W(), C(), chosenOptions(), { autoEngineer: state.settings.autoEngineer }),
-      circuit: C(), world: W(), playerTeamId: myTeam(), settings: state.settings,
-      onFinish: (result, log) => {
-        const w = ws();
-        w.result = result;
-        w.raceLog = log;
-        w.stage = 'POST';
-        save();
-        renderMain();
-      },
-    });
-  }
+  const stage = displayStage();
+  if (stage !== 'RACE' && stage !== 'SPRINT') return;
+  const kind = kindOf(stage);
+  const w = ws();
+  const host = root.querySelector('#live-root');
+  // Resume a race interrupted by a reload: replay the stored commands on the same seed.
+  const resume = w.live?.kind === kind ? w.live : null;
+  if (!resume) w.live = { kind, commands: [], tau: 0, latest: 0, autoEngineer: !!state.settings.autoEngineer };
+  const autoEngineer = w.live.autoEngineer;
+  live.mount(host, {
+    key: `${state.settings.slot}-${state.career.season}-${w.round}-${kind}`,
+    makeConfig: () => raceConfig(ws(), W(), C(), chosenOptions(kind), { autoEngineer }, kind),
+    circuit: C(), world: W(), playerTeamId: myTeam(), settings: state.settings, resume, kind,
+    onProgress: (p) => { const cur = ws(); if (cur.live?.kind === kind) { Object.assign(cur.live, p); save(); } },
+    onFinish: (result, log) => {
+      finishRace(ws(), kind, result, log);
+      save();
+      renderMain();
+    },
+  });
 }
 export function unmount() { live.unmount(); }
 
@@ -82,9 +95,11 @@ function practiceView() {
           <span class="t">${esc(p.label)}</span><span class="d">${esc(p.blurb)}</span></button>`).join('')}</div>
       <div class="row">
         <button class="btn primary" data-act="runFP">Run ${name}</button>
-        <button class="btn ghost" data-act="skipFP">Simulate remaining practice</button>
+        ${practiceCount(w) - idx > 1 ? '<button class="btn ghost" data-act="skipFP">Simulate remaining practice</button>' : ''}
       </div>
+      ${w.format === 'sprint' ? '<p class="muted" style="font-size:13px;margin:0">Sprint weekend: one practice hour before Sprint Qualifying. Choose the programme carefully.</p>' : ''}
     </section>
+    ${simCard()}
     ${last ? practiceResults(last) : `<div class="notice">Engineers handle detailed set-up. Your call is where to spend track time: set-up work makes the car quicker all weekend; long runs and tyre comparisons sharpen race strategy and rival intelligence.</div>`}`;
 }
 
@@ -137,25 +152,31 @@ function timesheet(rows, best, start = 1) {
 }
 
 // ------------------------------------------------------------------ Qualifying
-function qualiView() {
+function qualiView(kind) {
   const w = ws();
-  if (!w.quali) {
+  const K = KINDS[kind];
+  const sprint = kind === 'sprint';
+  const wet = sprint ? w.sqWetness : w.qualiWetness;
+  if (!w[K.quali]) {
     const last = w.practice[w.practice.length - 1];
     return `<section class="section stack">
-      <h2 style="margin:0">Qualifying</h2>
-      <p class="muted" style="margin:0">Q1 (18 min, slowest five out) · Q2 (15 min, slowest five out) · Q3 (12 min, top ten shoot-out for pole).</p>
-      ${w.qualiWetness ? `<span class="badge warn">${ICONS.rain} Wet conditions expected</span>` : '<span class="badge">Dry conditions expected</span>'}
-      <div class="row"><button class="btn primary" data-act="runQ">Run qualifying</button></div>
-    </section>${last ? practiceResults(last) : ''}`;
+      <h2 style="margin:0">${K.qLabel}</h2>
+      <p class="muted" style="margin:0">${sprint
+    ? 'SQ1 (12 min) · SQ2 (10 min) · SQ3 (8 min). One run per segment. Sets the grid for Saturday\'s sprint only.'
+    : 'Q1 (18 min, slowest five out) · Q2 (15 min, slowest five out) · Q3 (12 min, top ten shoot-out for pole).'}</p>
+      ${wet ? `<span class="badge warn">${ICONS.rain} Wet conditions expected</span>` : '<span class="badge">Dry conditions expected</span>'}
+      <div class="row"><button class="btn primary" data-act="runQ" data-arg="${kind}">Run ${sprint ? 'Sprint Qualifying' : 'qualifying'}</button></div>
+    </section>${simCard()}${last ? practiceResults(last) : ''}`;
   }
-  const q = w.quali;
+  const q = w[K.quali];
   const me = myTeam();
   const pole = q.times[0].time;
-  const segOf = (pos) => (pos <= 10 ? 'Q3' : pos <= 15 ? 'Q2' : 'Q1');
+  const pre = sprint ? 'SQ' : 'Q';
+  const segOf = (pos) => (pos <= 10 ? `${pre}3` : pos <= 15 ? `${pre}2` : `${pre}1`);
   const mine = q.times.filter((x) => x.teamId === me);
   return `
   <section class="section stack">
-    <div class="row between"><h2 style="margin:0">Qualifying result</h2><button class="btn primary" data-act="toBrief">Race briefing</button></div>
+    <div class="row between"><h2 style="margin:0">${K.qLabel} result</h2><button class="btn primary" data-act="toBrief" data-arg="${kind}">${sprint ? 'Sprint' : 'Race'} briefing</button></div>
     <div class="grid stats">${mine.map((m) => `<div class="stat"><span class="v">P${m.pos}</span><span class="k">${esc(driverById(m.id).name)}</span></div>`).join('')}
       <div class="stat"><span class="v" style="font-size:20px">${esc(surname(q.times[0].id))}</span><span class="k">Pole · ${lapTime(pole)}</span></div></div>
   </section>
@@ -169,29 +190,34 @@ function qualiView() {
 }
 
 // ------------------------------------------------------------------ Briefing
-function chosenOptions() {
+function chosenOptions(kind = 'gp') {
   const w = ws();
+  const K = KINDS[kind];
   const out = {};
-  if (!w.briefing) return out;
-  for (const d of w.briefing.drivers) {
-    const i = w.choices?.[d.driverId] ?? d.recommended;
+  if (!w[K.briefing]) return out;
+  for (const d of w[K.briefing].drivers) {
+    const i = w[K.choices]?.[d.driverId] ?? d.recommended;
     out[d.driverId] = d.options[i];
   }
   return out;
 }
 
-function briefingView() {
+function briefingView(kind) {
   const w = ws();
-  if (!w.briefing) raceBriefing(w, W(), C());
-  const b = w.briefing;
+  const K = KINDS[kind];
+  if (!w[K.briefing]) raceBriefing(w, W(), C(), kind);
+  const b = w[K.briefing];
   const c = C();
+  const laps = b.laps ?? kindLaps(w, W(), c, kind);
+  const sprint = kind === 'sprint';
   const avgRain = b.forecast.reduce((x, y) => x + y, 0) / b.forecast.length;
   const firstRain = b.forecast.findIndex((p) => p > 0.5);
   return `
   <section class="section stack">
-    <h2 style="margin:0">Strategy briefing</h2>
+    <h2 style="margin:0">${sprint ? 'Sprint briefing' : 'Strategy briefing'}</h2>
+    ${sprint ? '<p class="muted" style="margin:0">About 100 km, no mandatory stop, points for the top eight. Track position is everything.</p>' : ''}
     <div class="row">
-      <span class="badge">${c.laps} laps</span><span class="badge">Track ${b.trackTemp}°</span>
+      <span class="badge">${laps} laps</span><span class="badge">Track ${b.trackTemp}°</span>
       <span class="badge">Pit loss ~${c.pitLoss.toFixed(0)}s</span>
       ${b.wetStart ? `<span class="badge warn">${ICONS.rain} Wet start: intermediates fitted</span>`
         : firstRain >= 0 ? `<span class="badge warn">${ICONS.rain} Rain likely from ~lap ${firstRain + 1}</span>`
@@ -200,14 +226,14 @@ function briefingView() {
     </div>
   </section>
   ${b.drivers.map((d) => {
-    const sel = w.choices?.[d.driverId] ?? d.recommended;
+    const sel = w[K.choices]?.[d.driverId] ?? d.recommended;
     return `<section class="section stack">
       <div class="row between"><h2 style="margin:0">${esc(driverById(d.driverId).name)}</h2><span class="badge">Grid P${d.grid}</span></div>
       <div class="choices">${d.options.map((o, i) => `
-        <button class="choice" data-act="pick" data-driver="${d.driverId}" data-arg="${i}" aria-pressed="${sel === i}">
+        <button class="choice" data-act="pick" data-kind="${kind}" data-driver="${d.driverId}" data-arg="${i}" aria-pressed="${sel === i}">
           <span class="row between"><span class="t">${o.stops.length}-stop · ${o.seq.split('').map((x) => COMPOUNDS[x].name).join(' → ')}</span>
             <span class="row" style="gap:6px">${i === d.recommended ? '<span class="badge red">Engineer pick</span>' : ''}<span class="badge ${o.risk.level === 'low' ? 'good' : o.risk.level === 'medium' ? 'warn' : 'bad'}">${o.risk.level} risk</span></span></span>
-          ${stintTimeline(planStints(o, c.laps), c.laps)}
+          ${stintTimeline(planStints(o, laps), laps)}
           <span class="d">${o.stops.length ? `Stops: lap ${o.stops.map((s) => `${Math.max(1, s.lap - 2)}–${s.lap + 2}`).join(', ')}` : 'No stop'} · ${o.delta === 0 ? 'Fastest on paper' : `+${o.delta.toFixed(1)}s on paper`} · est. ${raceTime(o.predictedTime)}</span>
           ${o.risk.notes.length ? `<span class="d warn">${o.risk.notes.map(esc).join(' · ')}</span>` : ''}
         </button>`).join('')}</div>
@@ -217,19 +243,23 @@ function briefingView() {
     <h3>Race settings</h3>
     <label class="toggle"><span>Pause on key moments<br><span class="muted" style="font-size:13px">Safety cars, engineer calls, incidents involving your cars</span></span><input type="checkbox" data-change="autoPause" ${state.settings.autoPause ? 'checked' : ''}></label>
     <label class="toggle"><span>Let engineers make calls<br><span class="muted" style="font-size:13px">Off: weather/safety-car/undercut stops wait for your approval</span></span><input type="checkbox" data-change="autoEngineer" ${state.settings.autoEngineer ? 'checked' : ''}></label>
-    <button class="btn primary block" data-act="startRace" style="margin-top:12px">Start the Grand Prix</button>
-  </section>`;
+    <button class="btn primary block" data-act="startRace" data-arg="${kind}" style="margin-top:12px">Start the ${sprint ? 'Sprint' : 'Grand Prix'}</button>
+  </section>${simCard()}`;
 }
 
 // ------------------------------------------------------------------ Post-race
-function postView() {
+function postView(kind) {
   const w = ws();
-  const res = w.result;
-  const c = C();
+  const K = KINDS[kind];
+  const res = w[K.result];
+  const c = { ...C(), laps: kindLaps(w, W(), C(), kind) };
+  const sprint = kind === 'sprint';
+  const nextAct = sprint ? 'cont' : 'next';
+  const nextLabel = sprint ? 'On to qualifying' : 'Continue';
   const me = myTeam();
   const mine = res.rows.filter((r) => r.teamId === me);
   const winner = res.rows[0];
-  const log = w.raceLog ?? { positions: {}, laps: {} };
+  const log = w[K.log] ?? { positions: {}, laps: {} };
   const posSeries = Object.entries(log.positions ?? {}).map(([id, arr]) => {
     const isMe = driverById(id).teamId === me;
     return { color: isMe ? teamById(me).color : 'var(--faint)', width: isMe ? 2.6 : 1, opacity: isMe ? 1 : 0.5, points: arr.map((p, i) => [i + 1, p]).filter((x) => x[1] != null) };
@@ -246,9 +276,10 @@ function postView() {
 
   return `
   <section class="section stack">
-    <div class="eyebrow">Chequered flag</div>
-    <div class="row between"><h2 style="margin:0">${esc(driverById(winner.id).name)} wins for ${esc(teamById(winner.teamId).name)}</h2>
-      <button class="btn primary" data-act="next">Continue</button></div>
+    <div class="eyebrow">Chequered flag · ${K.label}</div>
+    <div class="row between"><h2 style="margin:0">${esc(driverById(winner.id).name)} wins the ${sprint ? 'Sprint' : 'Grand Prix'} for ${esc(teamById(winner.teamId).name)}</h2>
+      <button class="btn primary" data-act="${nextAct}">${nextLabel}</button></div>
+    ${w[K.log] ? '' : '<p class="muted" style="margin:0;font-size:13px">Simulated by your engineers. Lap charts are only recorded for races you watch live.</p>'}
     <div class="grid stats">${mine.map((r) => `<div class="stat"><span class="v">${r.pos ? `P${r.pos}` : 'DNF'}</span>
       <span class="k">${esc(driverById(r.id).name)} · from P${r.grid}${r.points ? ` · ${r.points} pts` : ''}</span></div>`).join('')}</div>
     ${mine.map((r) => `<div><div class="muted" style="font-size:13px;margin-bottom:4px">${esc(surname(r.id))} strategy</div>${stintTimeline(r.stints, c.laps)}</div>`).join('')}
@@ -271,7 +302,7 @@ function postView() {
   </section>
   ${keyEvents.length ? `<section class="section"><h3>Key moments</h3><div class="feed" style="max-height:none">${keyEvents.map((e) => `<div class="ev"><span class="l">L${e.lap}</span><span class="m">${esc(e.message)}</span></div>`).join('')}</div></section>` : ''}
   <section class="section"><div class="row between"><span class="muted">Overtakes ${res.stats.overtakes} · Safety cars ${res.stats.sc} · VSC ${res.stats.vsc} · Pit stops ${res.stats.pitStops}</span>
-    <button class="btn primary" data-act="next">Continue</button></div></section>`;
+    <button class="btn primary" data-act="${nextAct}">${nextLabel}</button></div></section>`;
 }
 
 // ------------------------------------------------------------------ Actions
@@ -279,12 +310,22 @@ export const actions = {
   prog: (el) => { ui.programme = el.dataset.arg; },
   runFP: () => { runPractice(ws(), W(), C(), ui.programme); },
   skipFP: () => { skipPractice(ws(), W(), C(), ui.programme); },
-  runQ: () => { runQualifying(ws(), W(), C()); },
-  toBrief: () => { const w = ws(); w.qualiSeen = true; raceBriefing(w, W(), C()); },
-  pick: (el) => { const w = ws(); w.choices = w.choices ?? {}; w.choices[el.dataset.driver] = Number(el.dataset.arg); },
+  runQ: (el) => { runQualifying(ws(), W(), C(), el.dataset.arg); },
+  toBrief: (el) => { const w = ws(); const K = KINDS[el.dataset.arg]; w[K.seen] = true; raceBriefing(w, W(), C(), el.dataset.arg); },
+  pick: (el) => { const w = ws(); const K = KINDS[el.dataset.kind]; w[K.choices] = w[K.choices] ?? {}; w[K.choices][el.dataset.driver] = Number(el.dataset.arg); },
   autoPause: (el) => { state.settings.autoPause = el.checked; },
   autoEngineer: (el) => { state.settings.autoEngineer = el.checked; },
-  startRace: () => { ws().stage = 'RACE'; },
+  startRace: (el) => { const w = ws(); w.stage = KINDS[el.dataset.arg].live; w.live = null; },
+  cont: () => { continueFrom(ws()); },
+  simAll: () => {
+    if (!confirm('Simulate the rest of this weekend? Your engineers will make every call.')) return false;
+    autoComplete(ws(), W(), C(), { autoEngineer: true });
+    return undefined;
+  },
   next: () => { completeRound(); navigate('home'); return false; },
 };
 export { insights };
+
+function simCard() {
+  return `<div class="row" style="justify-content:flex-end"><button class="btn small ghost" data-act="simAll">Simulate rest of weekend</button></div>`;
+}

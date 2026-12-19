@@ -1,33 +1,131 @@
-// App state: settings + career (Phase 2 minimal career; full save slots/IndexedDB in Phase 3).
+// App state: settings (localStorage) + careers in IndexedDB save slots with autosave.
 import { TEAMS } from '../data/teams.js';
 import { DRIVERS } from '../data/drivers.js';
 import { CIRCUITS, DEFAULT_CALENDAR } from '../data/circuits.js';
 import { defaultRegulations } from '../sim/regulations.js';
 import { createWeekend } from '../sim/weekend-session.js';
 import { deriveSeed } from '../sim/rng.js';
+import { buildRoundRecord } from '../career/season.js';
+import { standings as computeStandings, champions as computeChampions } from '../career/stats.js';
+import {
+  idbAdapter, memoryAdapter, migrateCareer, exportCareer, importCareer, summarise, SLOTS,
+} from '../store/saves.js';
 
-const KEY = 'slipstream.v1';
+const SETTINGS_KEY = 'slipstream.settings';
+const LEGACY_KEY = 'slipstream.v1';
 
-export const state = load();
+export const state = {
+  settings: { theme: 'dark', autoPause: true, autoEngineer: false, slot: null },
+  career: null,
+  slots: [],
+  saveStatus: 'saved',
+};
+let db = null;
+let timer = null;
 
-function load() {
+export async function init(adapter) {
+  try { Object.assign(state.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? '{}')); } catch { /* defaults */ }
+  try { db = adapter ?? (typeof indexedDB !== 'undefined' ? idbAdapter() : memoryAdapter()); await db.list(); } catch { db = memoryAdapter(); }
+  // Migrate a Phase 2 save (single career in localStorage) into slot 1.
   try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
-  } catch { /* ignore corrupt saves */ }
-  return { settings: { theme: 'dark', autoPause: true, autoEngineer: false }, career: null };
+    const legacy = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? 'null');
+    if (legacy) {
+      Object.assign(state.settings, legacy.settings ?? {});
+      if (legacy.career && !(await db.get('slot1'))) {
+        const career = migrateCareer(legacy.career);
+        await db.put('slot1', { meta: summarise(career, teamName(career)), career });
+        state.settings.slot = 'slot1';
+      }
+      localStorage.removeItem(LEGACY_KEY);
+    }
+  } catch (e) { console.warn('Legacy migration skipped', e); }
+  if (state.settings.slot) {
+    const rec = await db.get(state.settings.slot);
+    state.career = rec ? migrateCareer(rec.career) : null;
+    if (!rec) state.settings.slot = null;
+  }
+  await refreshSlots();
+  saveSettings();
 }
 
+function teamName(career) {
+  return career.identity?.name ?? TEAMS.find((t) => t.id === career.playerTeamId)?.name ?? career.playerTeamId;
+}
+
+export async function refreshSlots() {
+  const listed = await db.list();
+  state.slots = SLOTS.map((id) => listed.find((x) => x.id === id) ?? { id, empty: true });
+  return state.slots;
+}
+
+function saveSettings() {
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); } catch { /* private mode */ }
+}
+
+/** Persist settings now and the active career shortly (debounced autosave). */
 export function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { console.warn('Save failed', e); }
+  saveSettings();
+  if (!state.career || !state.settings.slot) return;
+  state.saveStatus = 'saving';
+  clearTimeout(timer);
+  timer = setTimeout(flush, 400);
 }
 
-export function resetCareer() {
+export async function flush() {
+  clearTimeout(timer);
+  if (!state.career || !state.settings.slot) return;
+  const career = state.career;
+  await db.put(state.settings.slot, { meta: summarise(career, teamName(career)), career: JSON.parse(JSON.stringify(career)) });
+  state.saveStatus = 'saved';
+  await refreshSlots();
+}
+
+export async function loadSlot(id) {
+  await flush();
+  const rec = await db.get(id);
+  if (!rec) return false;
+  state.career = migrateCareer(rec.career);
+  state.settings.slot = id;
+  saveSettings();
+  return true;
+}
+
+export async function deleteSlot(id) {
+  await db.delete(id);
+  if (state.settings.slot === id) { state.settings.slot = null; state.career = null; }
+  saveSettings();
+  await refreshSlots();
+}
+
+export async function exportSlot(id) {
+  if (id === state.settings.slot) await flush();
+  const rec = await db.get(id);
+  return rec ? { text: exportCareer(rec.career), name: fileName(rec.career) } : null;
+}
+
+const fileName = (c) => `slipstream-${teamName(c).toLowerCase().replace(/[^a-z0-9]+/g, '-')}-s${c.season}r${c.round}.json`;
+
+export async function importIntoSlot(id, text) {
+  const career = importCareer(text); // throws with a readable message
+  await db.put(id, { meta: summarise(career, teamName(career)), career });
+  await refreshSlots();
+  return career;
+}
+
+/** Leave the current career without deleting it (back to the slot picker). */
+export async function closeCareer() {
+  await flush();
   state.career = null;
-  save();
+  state.settings.slot = null;
+  saveSettings();
 }
 
-/** World with the player's identity overrides applied. */
+export function firstFreeSlot() {
+  return state.slots.find((s) => s.empty)?.id ?? null;
+}
+
+// ---------------------------------------------------------------------------- world & career
+
 export function getWorld() {
   const c = state.career;
   const teams = TEAMS.map((t) => (c?.identity && t.id === c.playerTeamId ? { ...t, ...c.identity } : t));
@@ -40,16 +138,16 @@ export const driverById = (id) => DRIVERS.find((d) => d.id === id);
 export const playerTeam = () => (state.career ? teamById(state.career.playerTeamId) : null);
 export const currentCircuit = () => calendar()[(state.career.round - 1) % calendar().length];
 
-export function startCareer({ option, teamId, identity }) {
+export async function startCareer({ option, teamId, identity, slot }) {
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0;
   state.career = {
-    created: new Date().toISOString(), option, playerTeamId: teamId, identity: identity ?? null,
-    seed, season: 1, round: 1,
-    points: { drivers: {}, teams: {} },
-    results: [],
+    version: 3, created: new Date().toISOString(), option, playerTeamId: teamId, identity: identity ?? null,
+    seed, season: 1, round: 1, results: [], champions: [],
   };
   state.career.weekend = newWeekend();
-  save();
+  state.settings.slot = slot ?? firstFreeSlot() ?? 'slot1';
+  await flush();
+  saveSettings();
 }
 
 export function newWeekend() {
@@ -61,28 +159,16 @@ export function newWeekend() {
   });
 }
 
-/** Bank the finished race into the championship and move to the next round. */
+/** Bank the finished weekend into the championship and move to the next round. */
 export function completeRound() {
   const c = state.career;
-  const ws = c.weekend;
-  const res = ws.result;
-  for (const row of res.rows) {
-    c.points.drivers[row.id] = (c.points.drivers[row.id] ?? 0) + row.points;
-    c.points.teams[row.teamId] = (c.points.teams[row.teamId] ?? 0) + row.points;
-  }
-  c.results.push({
-    season: c.season, round: c.round, circuitId: ws.circuitId,
-    grid: ws.quali.times.map((q) => q.id),
-    rows: res.rows.map((r) => ({ pos: r.pos, id: r.id, teamId: r.teamId, grid: r.grid, status: r.status, reason: r.reason ?? null, points: r.points, stops: r.stops, gap: r.gap, lapsDown: r.lapsDown ?? 0 })),
-    fastest: res.fastest,
-  });
-  const cal = calendar();
-  if (c.round >= cal.length) {
+  c.results.push(buildRoundRecord(c.weekend, c.season));
+  if (c.round >= calendar().length) {
+    const w = getWorld();
+    const champ = computeChampions(c.results, c.season, w.drivers, w.teams).find((x) => x.season === c.season);
+    if (champ) c.champions.push(champ);
     c.season += 1;
     c.round = 1;
-    c.history = c.history ?? [];
-    c.history.push(standings());
-    c.points = { drivers: {}, teams: {} };
   } else {
     c.round += 1;
   }
@@ -90,14 +176,7 @@ export function completeRound() {
   save();
 }
 
-export function standings() {
-  const c = state.career;
-  const drivers = DRIVERS.map((d) => ({ id: d.id, teamId: d.teamId, pts: c.points.drivers[d.id] ?? 0 }))
-    .sort((a, b) => b.pts - a.pts || winsOf(b.id) - winsOf(a.id));
-  const teams = getWorld().teams.map((t) => ({ id: t.id, pts: c.points.teams[t.id] ?? 0 })).sort((a, b) => b.pts - a.pts);
-  return { season: c.season, drivers, teams };
-}
-
-function winsOf(id) {
-  return state.career.results.filter((r) => r.season === state.career.season && r.rows[0]?.id === id).length;
+export function standings(season = state.career.season) {
+  const w = getWorld();
+  return computeStandings(state.career.results, season, w.drivers, w.teams);
 }

@@ -1,5 +1,5 @@
 // SLIPSTREAM app shell: hash router, five sections, delegated actions.
-import { state, save, playerTeam } from './store.js';
+import { state, save, flush, init, playerTeam } from './store.js';
 import { ICONS, esc } from './components.js';
 import * as onboarding from './views/onboarding.js';
 import * as home from './views/home.js';
@@ -89,8 +89,15 @@ export function renderMain() {
 }
 
 window.addEventListener('hashchange', render);
+// Save immediately when the app is backgrounded (iOS may kill it without warning).
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+window.addEventListener('pagehide', () => { flush(); });
+
 applyTheme();
-render();
+init().then(render, (e) => {
+  console.error(e);
+  document.getElementById('app').innerHTML = `<div class="shell"><main id="main"><div class="notice bad">Could not open saved data: ${esc(e.message)}</div></main></div>`;
+});
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('./sw.js').catch(() => {});

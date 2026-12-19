@@ -13,10 +13,11 @@ import { generateWeather, forecast } from './weather.js';
 import { simulateQualifying } from './qualifying.js';
 import { preRaceOptions, chooseStrategy } from './strategy.js';
 import {
-  K, carDelta, driverDelta, lapSigma, wearRate, wetPenalty, scale,
+  K as PACE, carDelta, driverDelta, lapSigma, wearRate, wetPenalty, scale,
 } from './performance.js';
-import { COMPOUNDS } from './regulations.js';
+import { COMPOUNDS, sprintLaps, sprintRegs } from './regulations.js';
 import { buildEntries, weekendForm } from './weekend.js';
+import { simulateRace } from './race.js';
 
 export const PROGRAMMES = {
   balanced: { label: 'Balanced', blurb: 'A bit of everything.', setup: 0.5, longRun: 0.5, quali: 0.5, tyres: 0.5, fuel: [0.4, 1.2] },
@@ -27,10 +28,28 @@ export const PROGRAMMES = {
 };
 
 export const SESSIONS = ['FP1', 'FP2', 'FP3'];
+
+/** Weekend formats: stage order (UI flow) and number of practice sessions. */
+export const FORMATS = {
+  standard: { practice: 3, order: ['FP1', 'FP2', 'FP3', 'Q', 'BRIEFING', 'RACE', 'POST'] },
+  sprint: { practice: 1, order: ['FP1', 'SQ', 'SBRIEF', 'SPRINT', 'SPOST', 'Q', 'BRIEFING', 'RACE', 'POST'] },
+};
+
+/** Field names per race kind, so GP and sprint share one code path. */
+export const KINDS = {
+  gp: { quali: 'quali', briefing: 'briefing', choices: 'choices', result: 'result', log: 'raceLog', brief: 'BRIEFING', live: 'RACE', post: 'POST', seen: 'qualiSeen', label: 'Grand Prix', qLabel: 'Qualifying' },
+  sprint: { quali: 'sq', briefing: 'sprintBriefing', choices: 'sprintChoices', result: 'sprintResult', log: 'sprintLog', brief: 'SBRIEF', live: 'SPRINT', post: 'SPOST', seen: 'sqSeen', label: 'Sprint', qLabel: 'Sprint Qualifying' },
+};
+
+export const practiceCount = (ws) => FORMATS[ws.format ?? 'standard'].practice;
+export const kindRegs = (ws, world, circuit, kind) => (kind === 'sprint' ? sprintRegs(world.regs, circuit) : world.regs);
+export const kindLaps = (ws, world, circuit, kind) => (kind === 'sprint' ? sprintLaps(world.regs, circuit) : circuit.laps);
+const kindWeather = (ws, kind) => (kind === 'sprint' ? ws.sprintWeather : ws.weather);
 const BASE_DEFICIT = 0.28; // s per 90s lap with no set-up work at all
 const LEARN = 0.42;
 
-export function createWeekend({ seed, circuit, world, playerTeamId, round = 1 }) {
+export function createWeekend({ seed, circuit, world, playerTeamId, round = 1, format }) {
+  format = format ?? (circuit.sprint ? 'sprint' : 'standard');
   const entries = buildEntries(world.teams, world.drivers);
   const form = weekendForm(deriveSeed(seed, 4), circuit, entries);
   const weather = generateWeather(deriveSeed(seed, 1), circuit, circuit.laps);
@@ -38,10 +57,13 @@ export function createWeekend({ seed, circuit, world, playerTeamId, round = 1 })
   const practiceWet = SESSIONS.map((_, i) => (rand(seed, P.WEATHER, 300 + i) < circuit.rain * 0.6 ? 0.2 + rand(seed, P.WEATHER, 310 + i) * 0.6 : 0));
   const knowledge = {};
   for (const t of world.teams) knowledge[t.id] = { setup: 0, longRun: 0, quali: 0, tyres: 0 };
+  const sprint = format === 'sprint';
   return {
-    version: 1, seed, round, circuitId: circuit.id, playerTeamId,
+    version: 2, seed, round, circuitId: circuit.id, playerTeamId, format,
     form: Object.fromEntries(form.map((e) => [e.driver.id, e.form])),
     weather, qualiWetness, practiceWet, knowledge,
+    sprintWeather: sprint ? generateWeather(deriveSeed(seed, 11), circuit, sprintLaps(world.regs, circuit)) : null,
+    sqWetness: sprint && rand(seed, P.WEATHER, 210) < circuit.rain * 0.7 ? 0.2 + rand(seed, P.WEATHER, 211) * 0.7 : 0,
     practice: [], quali: null, briefing: null, result: null, stage: 'FP1',
   };
 }
@@ -82,7 +104,7 @@ function learn(k, prog, factor) {
 /** Run one practice session. playerProgramme is a key of PROGRAMMES. */
 export function runPractice(ws, world, circuit, playerProgramme = 'balanced') {
   const idx = ws.practice.length;
-  if (idx >= SESSIONS.length) throw new Error('All practice sessions done');
+  if (idx >= practiceCount(ws)) throw new Error('All practice sessions done');
   const wet = ws.practiceWet[idx];
   const factor = wet > 0 ? 0.45 : 1;
   for (const t of world.teams) {
@@ -106,13 +128,13 @@ export function runPractice(ws, world, circuit, playerProgramme = 'balanced') {
 
   const session = { name: SESSIONS[idx], programme: playerProgramme, wet, times, insights: insights(ws, world, circuit, idx) };
   ws.practice.push(session);
-  ws.stage = idx + 1 < SESSIONS.length ? SESSIONS[idx + 1] : 'Q';
+  ws.stage = idx + 1 < practiceCount(ws) ? SESSIONS[idx + 1] : (ws.format === 'sprint' ? 'SQ' : 'Q');
   return session;
 }
 
 /** Simulate any remaining practice sessions with the given programme. */
 export function skipPractice(ws, world, circuit, programme = 'balanced') {
-  while (ws.practice.length < SESSIONS.length) runPractice(ws, world, circuit, programme);
+  while (ws.practice.length < practiceCount(ws)) runPractice(ws, world, circuit, programme);
 }
 
 /** What the player's engineers believe after the latest session (with honest error bars). */
@@ -177,30 +199,54 @@ export function insights(ws, world, circuit, idx = ws.practice.length) {
   };
 }
 
-export function runQualifying(ws, world, circuit) {
-  if (ws.practice.length < SESSIONS.length) skipPractice(ws, world, circuit);
+export function runQualifying(ws, world, circuit, kind = 'gp') {
+  if (ws.practice.length < practiceCount(ws)) skipPractice(ws, world, circuit);
+  const K = KINDS[kind];
   const entries = sessionEntries(ws, world, circuit, { quali: true });
-  ws.quali = simulateQualifying({ seed: deriveSeed(ws.seed, 2), circuit, entries, regs: world.regs, qualiWetness: ws.qualiWetness });
-  ws.stage = 'BRIEFING';
-  return ws.quali;
+  ws[K.quali] = simulateQualifying({
+    seed: deriveSeed(ws.seed, kind === 'sprint' ? 12 : 2), circuit, entries,
+    regs: kindRegs(ws, world, circuit, kind), qualiWetness: kind === 'sprint' ? ws.sqWetness : ws.qualiWetness,
+  });
+  ws.stage = K.brief;
+  return ws[K.quali];
+}
+
+/** Store a finished race (or sprint) and move the weekend on. */
+export function finishRace(ws, kind, result, log) {
+  const K = KINDS[kind];
+  ws[K.result] = result;
+  ws[K.log] = log;
+  ws.live = null;
+  ws.stage = K.post;
+}
+
+/** Move on from a post-race screen (sprint -> main qualifying). */
+export function continueFrom(ws) {
+  const order = FORMATS[ws.format ?? 'standard'].order;
+  const i = order.indexOf(ws.stage);
+  if (i >= 0 && i < order.length - 1) ws.stage = order[i + 1];
 }
 
 /** Engineers' pre-race briefing for the player's drivers. */
-export function raceBriefing(ws, world, circuit) {
-  if (!ws.quali) runQualifying(ws, world, circuit);
+export function raceBriefing(ws, world, circuit, kind = 'gp') {
+  const K = KINDS[kind];
+  if (!ws[K.quali]) runQualifying(ws, world, circuit, kind);
   const entries = sessionEntries(ws, world, circuit);
   const s = scale(circuit);
-  const fc = forecast(ws.weather, ws.seed, world.teams.find((t) => t.id === ws.playerTeamId).expectation ?? 0, 0, Math.min(circuit.laps, 30));
-  const wetStart = (ws.weather.rain[0] ?? 0) * 0.9 > 0.2;
+  const laps = kindLaps(ws, world, circuit, kind);
+  const regs = kindRegs(ws, world, circuit, kind);
+  const weather = kindWeather(ws, kind);
+  const fc = forecast(weather, ws.seed, world.teams.find((t) => t.id === ws.playerTeamId).expectation ?? 0, 0, Math.min(laps, 30));
+  const wetStart = (weather.rain[0] ?? 0) * 0.9 > 0.2;
   const drivers = entries.map((e, i) => ({ e, i })).filter(({ e }) => e.team.id === ws.playerTeamId).map(({ e, i }) => {
-    const grid = ws.quali.grid.indexOf(i) + 1;
-    const rate = wearRate(e.team.car, e.driver, circuit, ws.weather.trackTempBase) * e.planRate;
+    const grid = ws[K.quali].grid.indexOf(i) + 1;
+    const rate = wearRate(e.team.car, e.driver, circuit, weather.trackTempBase) * e.planRate;
     const pitStopMean = 2.15 + (100 - e.team.pitCrew) * 0.018;
-    const opts = preRaceOptions({ circuit, regs: world.regs, rate, pitLoss: circuit.pitLoss + (pitStopMean - 2.4), totalLaps: circuit.laps });
+    const opts = preRaceOptions({ circuit, regs, rate, pitLoss: circuit.pitLoss + (pitStopMean - 2.4), totalLaps: laps });
     const top = opts.slice(0, 4);
     const rec = chooseStrategy(top, e.team, ws.seed, i, grid);
-    const base = circuit.laps * (circuit.baseLap + K.raceTrim * s + carDelta(e.team.car, circuit) + driverDelta(e.driver, circuit) + e.form.car + e.form.driver)
-      + world.regs.fuel.startKg * world.regs.fuel.effectPerKg * circuit.laps / 2;
+    const base = laps * (circuit.baseLap + PACE.raceTrim * s + carDelta(e.team.car, circuit) + driverDelta(e.driver, circuit) + e.form.car + e.form.driver)
+      + regs.fuel.startKg * regs.fuel.effectPerKg * laps / 2;
     return {
       driverId: e.driver.id, grid,
       options: top.map((o) => ({
@@ -210,17 +256,40 @@ export function raceBriefing(ws, world, circuit) {
       recommended: top.indexOf(rec),
     };
   });
-  ws.briefing = { drivers, forecast: fc, wetStart, trackTemp: Math.round(ws.weather.trackTempBase) };
-  return ws.briefing;
+  ws[K.briefing] = { drivers, forecast: fc, wetStart, laps, trackTemp: Math.round(weather.trackTempBase) };
+  return ws[K.briefing];
 }
 
 /** Engine config for the race. choices: {driverId: option} */
-export function raceConfig(ws, world, circuit, choices = {}, settings = {}) {
+export function raceConfig(ws, world, circuit, choices = {}, settings = {}, kind = 'gp') {
+  const K = KINDS[kind];
   const entries = sessionEntries(ws, world, circuit);
   const strategies = {};
   for (const [id, o] of Object.entries(choices)) strategies[id] = { seq: o.seq, startCompound: o.startCompound ?? o.seq[0], stops: o.stops.map((x) => ({ ...x })) };
   return {
-    seed: deriveSeed(ws.seed, 3), circuit, entries, grid: ws.quali.grid, regs: world.regs, weather: ws.weather,
+    seed: deriveSeed(ws.seed, kind === 'sprint' ? 13 : 3), circuit, entries, grid: ws[K.quali].grid,
+    regs: kindRegs(ws, world, circuit, kind), weather: kindWeather(ws, kind), laps: kindLaps(ws, world, circuit, kind),
     options: { playerTeamId: ws.playerTeamId, strategies, autoEngineer: !!settings.autoEngineer },
   };
+}
+
+/**
+ * Complete the rest of the weekend instantly (engineers decide everything, no live race).
+ * Same rules as the live race: identical seeds and the same engine.
+ */
+export function autoComplete(ws, world, circuit, settings = {}) {
+  const run = (kind) => {
+    const K = KINDS[kind];
+    if (!ws[K.quali]) runQualifying(ws, world, circuit, kind);
+    ws[K.seen] = true;
+    if (!ws[K.briefing]) raceBriefing(ws, world, circuit, kind);
+    const choices = {};
+    for (const d of ws[K.briefing].drivers) choices[d.driverId] = d.options[ws[K.choices]?.[d.driverId] ?? d.recommended];
+    const { result } = simulateRace(raceConfig(ws, world, circuit, choices, { ...settings, autoEngineer: true }, kind));
+    finishRace(ws, kind, result, null);
+  };
+  skipPractice(ws, world, circuit);
+  if (ws.format === 'sprint' && !ws.sprintResult) { run('sprint'); continueFrom(ws); }
+  if (!ws.result) run('gp');
+  return ws;
 }

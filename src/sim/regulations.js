@@ -16,6 +16,18 @@ export function defaultRegulations() {
     era: 'Ground-effect era',
     points: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1],
     sprintPoints: [8, 7, 6, 5, 4, 3, 2, 1],
+    sprint: {
+      distanceKm: 100,
+      mandatoryTwoCompounds: false,
+      qualifying: {
+        format: 'knockout',
+        segments: [
+          { name: 'SQ1', minutes: 12, runs: 1, advance: 15 },
+          { name: 'SQ2', minutes: 10, runs: 1, advance: 10 },
+          { name: 'SQ3', minutes: 8, runs: 1, advance: null },
+        ],
+      },
+    },
     fastestLapPoint: false,
     mandatoryTwoCompounds: true,
     overtakingAid: { enabled: true, bonus: 0.55, activationGap: 1.0, fromLap: 3 },
@@ -50,5 +62,22 @@ export function defaultRegulations() {
     // Financial regulations (used from Phase 4)
     costCap: 140_000_000,
     aeroTestingSliding: [0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 1.00, 1.05, 1.10, 1.15],
+  };
+}
+
+/** Laps for a sprint at this circuit (about 100 km). */
+export function sprintLaps(regs, circuit) {
+  return Math.ceil(regs.sprint.distanceKm / circuit.lengthKm);
+}
+
+/** Regulations as they apply to a sprint race: sprint points, no compound rule, less fuel. */
+export function sprintRegs(regs, circuit) {
+  const laps = sprintLaps(regs, circuit);
+  return {
+    ...regs,
+    points: regs.sprintPoints,
+    mandatoryTwoCompounds: regs.sprint.mandatoryTwoCompounds,
+    qualifying: regs.sprint.qualifying,
+    fuel: { ...regs.fuel, startKg: regs.fuel.startKg * (laps + 1) / (circuit.laps + 1) },
   };
 }

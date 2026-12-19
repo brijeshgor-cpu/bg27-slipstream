@@ -12,6 +12,8 @@ const p = await ctx.newPage();
 const errors = [];
 p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 p.on('pageerror', (e) => errors.push('PAGEERROR ' + e.message));
+p.on('dialog', (dlg) => dlg.accept());
+const lapNo = async () => Number((await p.textContent('[data-lap]')).match(/^\d+/)[0]);
 const overflow = async (label) => {
   const o = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (o > 0) errors.push(`OVERFLOW ${label}: ${o}px`);
@@ -51,7 +53,17 @@ await shot('07-live');
 await p.screenshot({ path: `${OUT}/07b-live-full.png`, fullPage: true });
 await p.click('[data-live="mode"] >> nth=1');
 await p.click('[data-live="box"] >> nth=0');
-await p.waitForTimeout(500);
+await p.waitForTimeout(1500);
+// Reload mid-race: the race must resume where it was (deterministic replay of commands).
+const before = await lapNo();
+await p.waitForTimeout(600); // let the debounced autosave land
+await p.reload();
+await p.waitForSelector('#live-map .car');
+await p.waitForTimeout(800);
+const after = await lapNo();
+if (after < before - 1 || after < 2) errors.push(`RESUME lap ${before} -> ${after}`);
+console.log(`resume: lap ${before} -> ${after}`);
+await shot('07c-resumed');
 await p.click('[data-live="skip"]');
 await p.waitForSelector('[data-live="results"]', { timeout: 30000 });
 await shot('08-finished');
@@ -61,7 +73,54 @@ await shot('09-post');
 await p.screenshot({ path: `${OUT}/09b-post-full.png`, fullPage: true });
 await p.click('[data-act="next"] >> nth=0');
 await p.waitForSelector('text=Round 2');
-for (const s of ['factory', 'team', 'career']) { await p.goto(`${BASE}/index.html#/${s}`); await p.waitForTimeout(300); await shot(`10-${s}`); }
+// Simulate rounds 2-4 to reach the first sprint weekend (round 5).
+for (let r = 2; r <= 4; r++) {
+  await p.goto(`${BASE}/index.html#/weekend`);
+  await p.click('[data-act="simAll"]');
+  await p.waitForSelector('[data-act="next"]');
+  await p.click('[data-act="next"] >> nth=0');
+  await p.waitForSelector(`text=Round ${r + 1}`);
+}
+await p.goto(`${BASE}/index.html#/weekend`);
+await p.waitForSelector('text=Sprint weekend');
+await shot('12-sprint-fp1');
+await p.click('[data-act="runFP"]');
+await p.waitForSelector('[data-act="runQ"][data-arg="sprint"]');
+await p.click('[data-act="runQ"][data-arg="sprint"]');
+await p.waitForSelector('[data-act="toBrief"][data-arg="sprint"]');
+await shot('13-sprint-quali');
+await p.click('[data-act="toBrief"]');
+await p.waitForSelector('[data-act="startRace"][data-arg="sprint"]');
+await shot('14-sprint-brief');
+await p.click('[data-act="startRace"]');
+await p.waitForSelector('#live-map .car');
+await p.click('[data-live="skip"]');
+await p.waitForSelector('[data-live="results"]', { timeout: 30000 });
+await p.click('[data-live="results"]');
+await p.waitForSelector('[data-act="cont"]');
+await shot('15-sprint-post');
+await p.click('[data-act="cont"] >> nth=0');
+await p.waitForSelector('[data-act="runQ"][data-arg="gp"]');
+await shot('16-sprint-weekend-quali');
+// Career tabs and saves.
+await p.goto(`${BASE}/index.html#/career`);
+for (const tab of ['standings', 'calendar', 'stats', 'saves']) {
+  await p.click(`[data-act="tab"][data-arg="${tab}"]`);
+  await p.waitForTimeout(200);
+  await shot(`17-career-${tab}`);
+}
+const [download] = await Promise.all([p.waitForEvent('download'), p.click('[data-act="export"] >> nth=0')]);
+const savePath = `${OUT}/export.json`;
+await download.saveAs(savePath);
+await p.setInputFiles('input[data-change="import"] >> nth=0', savePath);
+await p.waitForSelector('text=Imported into');
+await shot('18-imported');
+await p.click('[data-act="newCareer"]');
+await p.waitForSelector('text=Welcome back');
+await shot('19-welcome-back');
+await p.click('[data-act="load"] >> nth=0');
+await p.waitForSelector('.nav');
+for (const s of ['factory', 'team']) { await p.goto(`${BASE}/index.html#/${s}`); await p.waitForTimeout(300); await shot(`10-${s}`); }
 // Desktop
 const d = await ctx.newPage(); await d.setViewportSize({ width: 1440, height: 900 });
 d.on('pageerror', (e) => errors.push('DESKTOP ' + e.message));

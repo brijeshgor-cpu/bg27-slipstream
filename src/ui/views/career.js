@@ -1,35 +1,187 @@
-import { state, standings, teamById, driverById, getWorld, resetCareer } from '../store.js';
+// Career: standings, calendar, statistics & records, save slots and settings.
+// Everything here is derived from the stored result records (see src/career/stats.js).
+import {
+  state, standings, teamById, driverById, getWorld, calendar,
+  loadSlot, deleteSlot, exportSlot, importIntoSlot, closeCareer, refreshSlots,
+} from '../store.js';
 import { esc, teamDot } from '../components.js';
-import { applyTheme, render as renderApp } from '../app.js';
+import { applyTheme, render as renderApp, renderMain } from '../app.js';
+import { normaliseRecord } from '../../career/season.js';
+import { careerStats, records } from '../../career/stats.js';
+
+const ui = { tab: 'standings', season: null, scope: 'season', by: 'driver', message: null };
+const TABS = [['standings', 'Standings'], ['calendar', 'Calendar'], ['stats', 'Stats'], ['saves', 'Saves']];
+
+const circuitName = (id) => getWorld().circuits.find((c) => c.id === id)?.name ?? id;
+const dName = (id) => driverById(id)?.name ?? id;
+const tName = (id) => teamById(id)?.name ?? id;
 
 export function render() {
-  const st = standings();
-  const me = state.career.playerTeamId;
-  const results = state.career.results.filter((r) => r.season === state.career.season);
-  const circuits = getWorld().circuits;
+  const c = state.career;
+  if (ui.season == null || ui.season > c.season) ui.season = c.season;
+  const msg = ui.message;
+  ui.message = null; // shown once
+  const body = { standings: standingsView, calendar: calendarView, stats: statsView, saves: savesView }[ui.tab]();
   return `<div class="stack">
-    <div><div class="eyebrow">Career</div><h1>Season ${st.season}</h1></div>
-    <div class="grid two">
-      <section class="section"><h3>Drivers</h3><table class="table"><tbody>${st.drivers.map((d, i) => `<tr class="${d.teamId === me ? 'me' : ''}">
-        <td style="width:30px"><span class="pos">${i + 1}</span></td><td class="name">${teamDot(teamById(d.teamId))}${esc(driverById(d.id).name)}</td><td class="r num">${d.pts}</td></tr>`).join('')}</tbody></table></section>
-      <section class="section"><h3>Constructors</h3><table class="table"><tbody>${st.teams.map((t, i) => `<tr class="${t.id === me ? 'me' : ''}">
-        <td style="width:30px"><span class="pos">${i + 1}</span></td><td class="name">${teamDot(teamById(t.id))}${esc(teamById(t.id).name)}</td><td class="r num">${t.pts}</td></tr>`).join('')}</tbody></table></section>
-    </div>
-    <section class="section"><h3>Results</h3>${results.length ? `<table class="table"><thead><tr><th>Rd</th><th>Grand Prix</th><th>Winner</th><th class="r">Your cars</th></tr></thead><tbody>
-      ${results.map((r) => `<tr><td>${r.round}</td><td>${esc(circuits.find((c) => c.id === r.circuitId).name)}</td><td>${esc(driverById(r.rows[0].id).name)}</td>
-        <td class="r">${r.rows.filter((x) => x.teamId === me).map((x) => (x.pos ? `P${x.pos}` : 'DNF')).join(' · ')}</td></tr>`).join('')}</tbody></table>` : '<p class="muted" style="margin:0">No races yet this season.</p>'}</section>
-    <section class="section"><h3>Settings</h3>
-      <div class="row between"><span>Appearance</span><div class="seg">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'Auto']].map(([v, l]) => `<button data-act="theme" data-arg="${v}" aria-pressed="${state.settings.theme === v}">${l}</button>`).join('')}</div></div>
-      <label class="toggle"><span>Pause on key race moments</span><input type="checkbox" data-change="autoPause" ${state.settings.autoPause ? 'checked' : ''}></label>
-      <label class="toggle"><span>Engineers make race calls automatically</span><input type="checkbox" data-change="autoEngineer" ${state.settings.autoEngineer ? 'checked' : ''}></label>
-      <hr class="divider"><button class="btn ghost" data-act="reset">Abandon career and start again</button>
-      <p class="muted" style="font-size:13px;margin:10px 0 0">Multiple save slots, export and import arrive in Phase 3. Your career autosaves on this device.</p>
-    </section>
+    <div><div class="eyebrow">Career · ${esc(teamById(c.playerTeamId).name)}</div><h1>Season ${c.season}</h1></div>
+    <div class="seg" role="tablist">${TABS.map(([id, l]) => `<button data-act="tab" data-arg="${id}" aria-pressed="${ui.tab === id}">${l}</button>`).join('')}</div>
+    ${msg ? `<div class="notice ${msg.bad ? 'bad' : ''}" role="status">${esc(msg.text)}</div>` : ''}
+    ${body}
   </div>`;
 }
+
+function seasonPicker() {
+  const n = state.career.season;
+  if (n === 1) return '';
+  return `<label class="row" style="gap:8px"><span class="muted" style="font-size:13px">Season</span><select data-change="season" aria-label="Season">${Array.from({ length: n }, (_, i) => n - i).map((s) => `<option value="${s}" ${ui.season === s ? 'selected' : ''}>Season ${s}${s === n ? ' (current)' : ''}</option>`).join('')}</select></label>`;
+}
+
+// ------------------------------------------------------------------ Standings
+function standingsView() {
+  const st = standings(ui.season);
+  const me = state.career.playerTeamId;
+  const champ = state.career.champions.find((x) => x.season === ui.season);
+  return `${seasonPicker()}
+    ${champ ? `<div class="notice">Champions: <b>${esc(dName(champ.driver))}</b> (${champ.driverPts} pts, by ${champ.margin}) · <b>${esc(tName(champ.team))}</b> (${champ.teamPts} pts)</div>` : ''}
+    <div class="grid two">
+      <section class="section"><h3>Drivers</h3><table class="table"><thead><tr><th></th><th>Driver</th><th class="r">Wins</th><th class="r">Pts</th></tr></thead><tbody>${st.drivers.map((d, i) => `<tr class="${d.teamId === me ? 'me' : ''}">
+        <td style="width:30px"><span class="pos">${i + 1}</span></td><td class="name">${teamDot(teamById(d.teamId))}${esc(dName(d.id))}</td><td class="r muted">${d.wins || ''}</td><td class="r num">${d.pts}</td></tr>`).join('')}</tbody></table></section>
+      <section class="section"><h3>Constructors</h3><table class="table"><thead><tr><th></th><th>Team</th><th class="r">Wins</th><th class="r">Pts</th></tr></thead><tbody>${st.teams.map((t, i) => `<tr class="${t.id === me ? 'me' : ''}">
+        <td style="width:30px"><span class="pos">${i + 1}</span></td><td class="name">${teamDot(teamById(t.id))}${esc(tName(t.id))}</td><td class="r muted">${t.wins || ''}</td><td class="r num">${t.pts}</td></tr>`).join('')}</tbody></table>
+        <p class="muted" style="font-size:12px;margin:8px 0 0">Ties are split on countback: most Grand Prix wins, then second places, and so on.</p></section>
+    </div>`;
+}
+
+// ------------------------------------------------------------------ Calendar
+function calendarView() {
+  const c = state.career;
+  const me = c.playerTeamId;
+  const results = c.results.map(normaliseRecord).filter((r) => r.season === ui.season);
+  const current = ui.season === c.season;
+  return `${seasonPicker()}
+  <section class="section"><div class="tablewrap"><table class="table"><thead><tr><th>Rd</th><th>Grand Prix</th><th>Winner</th><th class="r">Your cars</th></tr></thead><tbody>
+    ${calendar().map((circ, i) => {
+      const r = results.find((x) => x.round === i + 1);
+      const isNext = current && c.round === i + 1;
+      const sprint = (r?.format ?? (circ.sprint ? 'sprint' : 'standard')) === 'sprint';
+      return `<tr class="${isNext ? 'me' : ''}"><td>${i + 1}</td>
+        <td class="name">${esc(circ.name)}${sprint ? ' <span class="badge red">Sprint</span>' : ''}${isNext ? ' <span class="badge">Next</span>' : ''}</td>
+        <td>${r ? `${teamDot(teamById(r.race[0].teamId))}${esc(dName(r.race[0].id))}` : '<span class="muted">—</span>'}</td>
+        <td class="r">${r ? r.race.filter((x) => x.teamId === me).map((x) => (x.pos ? `P${x.pos}` : 'DNF')).join(' · ') : ''}</td></tr>`;
+    }).join('')}
+  </tbody></table></div></section>`;
+}
+
+// ------------------------------------------------------------------ Stats & records
+function statsView() {
+  const c = state.career;
+  const season = ui.scope === 'season' ? ui.season : null;
+  const rows = careerStats(c.results, { by: ui.by, season, champions: c.champions })
+    .sort((a, b) => b.points - a.points || b.wins - a.wins);
+  const me = c.playerTeamId;
+  const name = (id) => (ui.by === 'driver' ? dName(id) : tName(id));
+  const teamOf = (id) => (ui.by === 'driver' ? driverById(id)?.teamId : id);
+  const rec = records(c.results, c.champions);
+  const recList = (title, arr, fmt = (v) => v) => `<div><div class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">${title}</div>
+    ${arr.length ? arr.map((x, i) => `<div class="row between" style="font-size:14px"><span>${i + 1}. ${esc(x.name ?? x.id)}</span><span class="num">${fmt(x.value)}</span></div>`).join('') : '<div class="muted">—</div>'}</div>`;
+  return `<div class="row">
+      <div class="seg"><button data-act="scope" data-arg="season" aria-pressed="${ui.scope === 'season'}">Season ${ui.season}</button><button data-act="scope" data-arg="all" aria-pressed="${ui.scope === 'all'}">All-time</button></div>
+      <div class="seg"><button data-act="by" data-arg="driver" aria-pressed="${ui.by === 'driver'}">Drivers</button><button data-act="by" data-arg="team" aria-pressed="${ui.by === 'team'}">Teams</button></div>
+    </div>
+    ${ui.scope === 'season' ? seasonPicker() : ''}
+    <section class="section"><div class="tablewrap"><table class="table"><thead><tr><th>${ui.by === 'driver' ? 'Driver' : 'Team'}</th><th class="r">Starts</th><th class="r">Wins</th><th class="r">Pod</th><th class="r">Poles</th><th class="r">FL</th><th class="r">DNF</th><th class="r">Avg</th><th class="r">Pts</th></tr></thead><tbody>
+      ${rows.length ? rows.map((s) => `<tr class="${teamOf(s.id) === me ? 'me' : ''}"><td class="name">${teamDot(teamById(teamOf(s.id)))}${esc(name(s.id))}${s.titles ? ` <span class="badge red">${s.titles}×</span>` : ''}</td>
+        <td class="r">${s.starts}</td><td class="r">${s.wins}</td><td class="r">${s.podiums}</td><td class="r">${s.poles}</td><td class="r">${s.fastestLaps}</td><td class="r">${s.dnfs}</td>
+        <td class="r">${s.avgFinish == null ? '—' : s.avgFinish.toFixed(1)}</td><td class="r num">${s.points}</td></tr>`).join('') : '<tr><td colspan="9" class="muted">No races yet.</td></tr>'}
+    </tbody></table></div></section>
+    <div class="grid two">
+      <section class="section stack"><h3>All-time records · drivers</h3>
+        ${recList('Titles', rec.drivers.titles.map((x) => ({ ...x, name: dName(x.id) })))}
+        ${recList('Wins', rec.drivers.wins.map((x) => ({ ...x, name: dName(x.id) })))}
+        ${recList('Poles', rec.drivers.poles.map((x) => ({ ...x, name: dName(x.id) })))}
+        ${recList('Points', rec.drivers.points.map((x) => ({ ...x, name: dName(x.id) })))}
+      </section>
+      <section class="section stack"><h3>Hall of champions</h3>
+        ${c.champions.length ? `<table class="table"><thead><tr><th>Season</th><th>Driver</th><th>Constructor</th></tr></thead><tbody>${c.champions.map((x) => `<tr class="${x.team === me ? 'me' : ''}"><td>${x.season}</td>
+          <td class="name">${esc(dName(x.driver))} <span class="muted">${x.driverPts}</span></td><td class="name">${teamDot(teamById(x.team))}${esc(tName(x.team))}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="muted" style="margin:0">Champions are crowned after the final round of each season.</p>'}
+        ${recList('Constructor titles', rec.teams.titles.map((x) => ({ ...x, name: tName(x.id) })))}
+        ${recList('Constructor wins', rec.teams.wins.map((x) => ({ ...x, name: tName(x.id) })))}
+      </section>
+    </div>`;
+}
+
+// ------------------------------------------------------------------ Saves & settings
+function savesView() {
+  const active = state.settings.slot;
+  return `<section class="section stack">
+    <h3>Save slots</h3>
+    <p class="muted" style="margin:0;font-size:13px">Your career autosaves on this device after every decision, including mid-race. Export a slot to keep a backup or move it to another device.</p>
+    ${state.slots.map((s) => `<div class="slot ${s.id === active ? 'active' : ''}">
+      <div class="row between"><b>${esc(s.id.replace('slot', 'Slot '))}${s.id === active ? ' · playing' : ''}</b>
+        <span class="muted" style="font-size:13px">${s.empty ? 'Empty' : `${esc(s.team)} · S${s.season} R${s.round}`}</span></div>
+      <div class="row" style="gap:6px;flex-wrap:wrap">
+        ${!s.empty && s.id !== active ? `<button class="btn small" data-act="load" data-arg="${s.id}">Load</button>` : ''}
+        ${!s.empty ? `<button class="btn small ghost" data-act="export" data-arg="${s.id}">Export</button>` : ''}
+        ${s.id !== active ? `<label class="btn small ghost">Import<input type="file" accept=".json,application/json" data-change="import" data-arg="${s.id}" hidden></label>` : ''}
+        ${!s.empty ? `<button class="btn small ghost" data-act="del" data-arg="${s.id}">Delete</button>` : ''}
+      </div></div>`).join('')}
+    <button class="btn ghost block" data-act="newCareer">Back to career select</button>
+  </section>
+  <section class="section"><h3>Settings</h3>
+    <div class="row between"><span>Appearance</span><div class="seg">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'Auto']].map(([v, l]) => `<button data-act="theme" data-arg="${v}" aria-pressed="${state.settings.theme === v}">${l}</button>`).join('')}</div></div>
+    <label class="toggle"><span>Pause on key race moments</span><input type="checkbox" data-change="autoPause" ${state.settings.autoPause ? 'checked' : ''}></label>
+    <label class="toggle"><span>Engineers make race calls automatically</span><input type="checkbox" data-change="autoEngineer" ${state.settings.autoEngineer ? 'checked' : ''}></label>
+  </section>`;
+}
+
+function flash(text, bad = false) { ui.message = { text, bad }; renderMain(); }
+
+function download(name, text) {
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+
 export const actions = {
+  tab: (el) => { ui.tab = el.dataset.arg; ui.message = null; },
+  season: (el) => { ui.season = Number(el.value); },
+  scope: (el) => { ui.scope = el.dataset.arg; },
+  by: (el) => { ui.by = el.dataset.arg; },
   theme: (el) => { state.settings.theme = el.dataset.arg; applyTheme(); },
   autoPause: (el) => { state.settings.autoPause = el.checked; },
   autoEngineer: (el) => { state.settings.autoEngineer = el.checked; },
-  reset: () => { if (confirm('Abandon this career? This cannot be undone.')) { resetCareer(); location.hash = '#/home'; renderApp(); } return false; },
+  load: (el) => {
+    loadSlot(el.dataset.arg).then(() => { ui.season = null; location.hash = '#/home'; renderApp(); });
+    return false;
+  },
+  export: (el) => {
+    exportSlot(el.dataset.arg).then((x) => { if (x) { download(x.name, x.text); flash(`Exported ${x.name}`); } });
+    return false;
+  },
+  import: (el) => {
+    const file = el.files?.[0];
+    if (!file) return false;
+    const slot = el.dataset.arg;
+    const occupied = !state.slots.find((s) => s.id === slot)?.empty;
+    if (occupied && !confirm(`Replace the career in ${slot.replace('slot', 'Slot ')}?`)) return false;
+    file.text().then((text) => importIntoSlot(slot, text))
+      .then((c) => flash(`Imported into ${slot.replace('slot', 'Slot ')}: season ${c.season}, round ${c.round}.`))
+      .catch((e) => flash(`Import failed: ${e.message}`, true));
+    return false;
+  },
+  del: (el) => {
+    const id = el.dataset.arg;
+    const playing = id === state.settings.slot;
+    if (!confirm(`Delete ${id.replace('slot', 'Slot ')}${playing ? ' (the career you are playing)' : ''}? This cannot be undone.`)) return false;
+    deleteSlot(id).then(() => { if (playing) { location.hash = '#/home'; renderApp(); } else flash('Slot deleted.'); });
+    return false;
+  },
+  newCareer: () => {
+    closeCareer().then(refreshSlots).then(() => { location.hash = '#/home'; renderApp(); });
+    return false;
+  },
 };

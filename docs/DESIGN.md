@@ -2,7 +2,7 @@
 
 *Every decision. Every tenth. Every race.*
 
-Status: **Phase 1 (core simulation) and Phase 2 (race weekend experience) implemented.** The simulation passes 33/33 acceptance criteria over 2,400 races and 40 seasons (`npm run validate`). The app passes an end-to-end browser test at phone and desktop sizes (`npm run e2e`).
+Status: **Phases 1–3 implemented: core simulation, race weekend experience, and career persistence with sprint weekends.** The simulation passes 33/33 acceptance criteria over 2,400 races and 40 seasons (`npm run validate`). The app passes an end-to-end browser test at phone and desktop sizes (`npm run e2e`).
 
 ---
 
@@ -206,11 +206,40 @@ Latest run (base seed 20261219): **33/33 pass**. Selected values:
 - Strategy risk notes now use the car's own tyre-wear rate, so normal strategies at high-degradation tracks are no longer flagged high risk.
 
 **Known limitations (planned)**
-- Leaving and reloading the app mid-race restarts the race. Live race persistence comes in Phase 3, along with save slots, export/import and sprint weekends.
+- ~~Leaving and reloading the app mid-race restarts the race.~~ Fixed in Phase 3.
 - A pit call takes effect at the end of the next simulated lap, and the screen shows exactly which lap.
 - Strategy Replay is Phase 6.
 
-## 7. Running the project
+## 7. Phase 3 notes
+
+**What was built**
+- **Sprint weekends** (6 of 24 rounds; set by `circuit.sprint`, weekend `format` is `standard` or `sprint`).
+  - Format: FP1 → Sprint Qualifying (SQ1/SQ2/SQ3) → sprint briefing → Sprint (~100 km, points 8-7-…-1, no two-compound rule, fuel scaled to distance) → Qualifying → Grand Prix.
+  - The GP and the sprint share one code path, parameterised by `KINDS` in `weekend-session.js`. The sprint uses its own seeds and its own weather sample.
+- **Result records are the single source of truth** (`src/career/season.js`). Each round stores qualifying, sprint and race rows, fastest lap and race stats. Standings, countback, career and season statistics, records and champions are all *derived* (`src/career/stats.js`); no running totals are stored that could drift.
+- **Save slots** (`src/store/saves.js`, `src/ui/store.js`):
+  - 3 IndexedDB slots with debounced autosave after every decision; also saved immediately when the app is backgrounded (iOS).
+  - Export to JSON with a checksum; import validates and rejects damaged or edited files with a readable message.
+  - Versioned migration: a Phase 2 career in localStorage moves into slot 1 automatically.
+- **Mid-race persistence by deterministic replay**:
+  - A live race is saved as `{kind, commands[{at, driverId, cmd}], tau, latest}`.
+  - On reload, the worker rebuilds the engine from the same config and replays each command on the lap it was *applied* (the worker echoes the actual lap, so an in-flight step cannot shift it).
+  - This gives the identical race with no engine internals serialised. Test: `race resume` in `tests/career.test.js`.
+- **Simulate rest of weekend**: the engineers make every call using the same engine and seeds as a live race.
+- **Career section**: standings with countback, calendar (sprint badges, winners), season and all-time statistics, records, hall of champions, saves and settings. Season rollover crowns champions automatically.
+
+**Exit criteria (met)**
+- Save/load round-trip is identical: export → import → deepEqual, slot → reload → deepEqual. Tampered files are rejected.
+- Season statistics reconcile exactly with race results:
+  - driver points = sum of that driver's rows
+  - team points = sum of its drivers
+  - total = sum of all awarded points
+  - wins, poles and starts match the round count
+- A browser reload mid-race resumes on the same lap (e2e). The full sprint weekend flow and the saves UI (export download, import upload, career select) pass e2e on iPhone 13 size with no console errors and no horizontal overflow.
+
+**Calendar change**: sprint rounds reduced from 8 to 6 (ARD and CAP are now standard weekends), in line with the real-world format.
+
+## 8. Running the project
 
 ```bash
 npm test                    # unit tests (determinism, invariants, rules, no player advantage, decision impact)

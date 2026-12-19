@@ -220,3 +220,14 @@ details[open] > summary::before { content: "– "; }
 .swatches { display: flex; gap: 10px; flex-wrap: wrap; }
 .swatches button { width: 34px; height: 34px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; }
 .swatches button[aria-pressed="true"] { border-color: var(--text); }
+
+/* Phase 3: saves, career */
+.notice.bad { border-color: var(--accent); color: var(--text); }
+.slot { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: grid; gap: 10px; background: var(--surface-2); }
+.slot.active { border-color: var(--accent); }
+select { min-height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); padding: 0 10px; font: inherit; font-size: 14px; }
+label.btn { cursor: pointer; }
+.save-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good, #36B24A); display: inline-block; }
+.save-dot.saving { background: var(--warn, #E8A317); }
+.stepper.dense { gap: 3px; }
+.stepper.dense .s { font-size: 10px; letter-spacing: 0; }

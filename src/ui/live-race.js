@@ -32,23 +32,57 @@ function createController(opts) {
     events: [], shown: -1, flushed: 0, result: null, done: false, skip: false, nextEvent: false,
     pendingPit: {}, log: { positions: {}, laps: {}, events: [] }, players: [], dnfT: {},
     circuit: opts.circuit, rate: opts.circuit.baseLap / 20, teamOrder: null,
+    commands: [], restoring: false,
   };
   c.worker = new Worker(new URL('../sim/race-worker.js', import.meta.url), { type: 'module' });
   c.worker.onmessage = ({ data }) => onMessage(c, data);
   c.worker.onerror = (e) => console.error('Race worker error', e.message);
   const cfg = opts.makeConfig();
-  c.totalLaps = cfg.circuit.laps;
+  c.totalLaps = cfg.laps ?? cfg.circuit.laps;
   c.drivers = Object.fromEntries(cfg.entries.map((e) => [e.driver.id, { name: e.driver.name, teamId: e.team.id, color: e.team.color, code: e.driver.id }]));
   c.players = cfg.entries.filter((e) => e.team.id === opts.playerTeamId).map((e) => e.driver.id);
-  c.worker.postMessage({ type: 'init', cfg });
+  const resume = opts.resume;
+  if (resume) {
+    c.commands = resume.commands.slice();
+    c.tau = resume.tau;
+    c.speed = 0;
+    c.restoring = true;
+    c.worker.postMessage({ type: 'init', cfg, replay: { commands: resume.commands, upto: Math.max(resume.latest, ...resume.commands.map((x) => x.at)) } });
+  } else {
+    c.worker.postMessage({ type: 'init', cfg });
+  }
   c.pending = true;
   return c;
 }
 
 function onMessage(c, data) {
   if (data.type === 'error') { console.error(data.message); return; }
+  if (data.type === 'batch') {
+    for (const it of data.items) ingest(c, it.snap, it.events, null);
+    if (data.result) c.result = data.result;
+    c.pending = false;
+    return;
+  }
   const snap = data.snap;
   if (data.type === 'snap') {
+    ingest(c, snap, data.events, data.result);
+    if (c.skip && !c.result) requestStep(c);
+    reportProgress(c);
+  } else if (data.type === 'ack') {
+    if (data.applied) { c.commands.push(data.applied); reportProgress(c); }
+    c.snaps[c.latest] = { ...c.snaps[c.latest], teamOrders: snap.teamOrders, cars: c.snaps[c.latest].cars.map((x) => ({ ...x, mode: snap.cars.find((y) => y.id === x.id)?.mode ?? x.mode })) };
+    for (const e of data.events) { const ev = { ...e, lap: Math.max(0, c.shown) }; c.events.push(ev); c.log.events.push(ev); }
+    renderPanels(true);
+  }
+}
+
+function reportProgress(c) {
+  if (c.result || !ctl?.opts?.onProgress || c !== ctl) return;
+  ctl.opts.onProgress({ commands: c.commands, tau: c.tau, latest: c.latest });
+}
+
+function ingest(c, snap, events, result) {
+  {
     c.pending = false;
     c.snaps[snap.lap] = snap;
     c.latest = snap.lap;
@@ -63,13 +97,8 @@ function onMessage(c, data) {
       } else if (c.dnfT[car.id] == null) c.dnfT[car.id] = car.t;
       if (car.pitted && c.pendingPit[car.id]) delete c.pendingPit[car.id];
     }
-    for (const e of data.events) { const ev = { ...e, lap: snap.lap }; c.events.push(ev); c.log.events.push(ev); }
-    if (data.result) c.result = data.result;
-    if (c.skip && !c.result) requestStep(c);
-  } else if (data.type === 'ack') {
-    c.snaps[c.latest] = { ...c.snaps[c.latest], teamOrders: snap.teamOrders, cars: c.snaps[c.latest].cars.map((x) => ({ ...x, mode: snap.cars.find((y) => y.id === x.id)?.mode ?? x.mode })) };
-    for (const e of data.events) { const ev = { ...e, lap: Math.max(0, c.shown) }; c.events.push(ev); c.log.events.push(ev); }
-    renderPanels(true);
+    for (const e of events) { const ev = { ...e, lap: snap.lap }; c.events.push(ev); c.log.events.push(ev); }
+    if (result) c.result = result;
   }
 }
 
@@ -128,7 +157,7 @@ function flushEvents(c) {
       feed.insertAdjacentHTML('afterbegin', eventHtml(c, e));
     }
   }
-  if (c.skip) return;
+  if (c.skip || c.restoring) { c.restoring = false; return; }
   const pauseWorthy = fresh.some((e) => e.type !== 'chequered_flag' && (
     ['safety_car', 'vsc', 'red_flag'].includes(e.type)
     || (e.type === 'engineer' && e.significant)
