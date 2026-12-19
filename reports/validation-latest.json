@@ -285,7 +285,7 @@
     },
     {
       "name": "Race sim time, mean (ms, qualifying+race)",
-      "value": 10.920439929583317,
+      "value": 11.548946513749977,
       "lo": 0,
       "hi": 25,
       "pass": true,

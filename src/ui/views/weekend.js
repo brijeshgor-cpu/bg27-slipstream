@@ -14,6 +14,7 @@ import * as qlive from '../quali-live.js';
 import { openArea } from './factory.js';
 import { navigate, renderMain } from '../app.js';
 import { coach } from '../coach.js';
+import { trackFitCard } from '../track-fit-card.js';
 
 const ui = { programme: 'balanced', qLive: null };
 const STEP_LABEL = { FP1: 'FP1', FP2: 'FP2', FP3: 'FP3', SQ: 'SQ', SBRIEF: 'Brief', SPRINT: 'Sprint', SPOST: 'Res', Q: 'Quali', BRIEFING: 'Brief', RACE: 'Race', POST: 'Result' };
@@ -134,6 +135,7 @@ function practiceView() {
       </div>
       ${w.format === 'sprint' ? '<p class="muted" style="font-size:13px;margin:0">Sprint weekend: one practice hour before Sprint Qualifying. Choose the programme carefully.</p>' : ''}
     </section>
+    ${idx === 0 ? trackFitCard(W().teams, myTeam(), C()) : ''}
     ${simCard()}
     ${last ? practiceResults(last) : `<div class="notice">Engineers handle detailed set-up. Your call is where to spend track time: set-up work makes the car quicker all weekend; long runs and tyre comparisons sharpen race strategy and rival intelligence.</div>`}`;
 }
