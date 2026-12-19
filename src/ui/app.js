@@ -9,6 +9,8 @@ import * as team from './views/team.js';
 import * as career from './views/career.js';
 import * as help from './views/help.js';
 import { dismissCoach, hideAllCoach } from './coach.js';
+import { openMenu } from './menu.js';
+import { pauseIfRunning } from './live-race.js';
 
 const SECTIONS = [
   ['home', 'Home', home],
@@ -43,14 +45,24 @@ const effectiveTheme = () => {
 
 function topActions(name) {
   const light = effectiveTheme() === 'light';
+  const menu = state.career ? `<button class="icon-btn" data-global="menu" aria-label="Menu: save or exit" title="Menu: save or exit">${ICONS.menu}</button>` : '';
   return `<div class="top-actions">
     <button class="icon-btn" data-global="theme" aria-label="Switch to ${light ? 'dark' : 'light'} mode" title="Switch to ${light ? 'dark' : 'light'} mode">${light ? ICONS.moon : ICONS.sun}</button>
     <a class="icon-btn" href="#/${name === 'help' ? 'home' : 'help'}" aria-label="Help" title="Help" ${name === 'help' ? 'aria-current="page"' : ''}>${ICONS.help}</a>
+    ${menu}
   </div>`;
 }
 
 // Global top-bar actions (work on every screen, before any view's own actions).
 const GLOBAL = {
+  menu: () => {
+    const racing = pauseIfRunning();
+    openMenu({
+      racing,
+      onExit: () => { location.hash = '#/home'; render(); },
+      onSlots: () => { career.openTab('saves'); if (location.hash === '#/career') render(); else location.hash = '#/career'; },
+    });
+  },
   coach: (el) => { dismissCoach(el.dataset.arg); save(); },
   coachOff: () => { hideAllCoach(); save(); },
   theme: () => {

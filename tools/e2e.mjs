@@ -133,8 +133,14 @@ await download.saveAs(savePath);
 await p.setInputFiles('input[data-change="import"] >> nth=0', savePath);
 await p.waitForSelector('text=Imported into');
 await shot('18-imported');
-await p.click('[data-act="newCareer"]');
+// Game menu: save now, then save and exit to the main page (three career slots).
+await p.click('[data-global="menu"]');
+await p.click('[data-menu="save"]');
+await p.waitForSelector('text=Saved to Slot');
+await shot('18b-menu');
+await p.click('[data-menu="exit"]');
 await p.waitForSelector('text=Welcome back');
+if ((await p.$$('.slot-card, .slot-empty')).length !== 3) errors.push('SLOTS main page should list three slots');
 await shot('19-welcome-back');
 await p.click('[data-act="load"] >> nth=0');
 await p.waitForSelector('.nav');

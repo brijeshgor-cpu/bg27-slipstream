@@ -2,7 +2,7 @@ import { TEAMS } from '../../data/teams.js';
 import { DRIVERS } from '../../data/drivers.js';
 import { driverRating } from '../../career/market.js';
 import { APP_VERSION } from '../../version.js';
-import { state, startCareer, loadSlot, firstFreeSlot } from '../store.js';
+import { state, startCareer, loadSlot, firstFreeSlot, deleteSlot } from '../store.js';
 import { esc, teamDot } from '../components.js';
 import { render as renderApp } from '../app.js';
 
@@ -37,14 +37,25 @@ function teamCard(t) {
   </button>`;
 }
 
+const slotName = (id) => id.replace('slot', 'Slot ');
+
 function slotPicker() {
   const used = state.slots.filter((s) => !s.empty);
   if (!used.length || ui.creating) return '';
-  return `<h3>Continue a career</h3>
-    <div class="choices">${used.map((s) => `<button class="choice" data-act="load" data-arg="${s.id}">
-      <span class="row between"><span class="t">${esc(s.team)}</span><span class="badge">${esc(s.id.replace('slot', 'Slot '))}</span></span>
-      <span class="d">Season ${s.season} · Round ${s.round} · ${s.races} race${s.races === 1 ? '' : 's'} run${s.titles ? ` · ${s.titles} title${s.titles > 1 ? 's' : ''}` : ''}${s.updated ? ` · saved ${new Date(s.updated).toLocaleDateString()}` : ''}</span></button>`).join('')}</div>
-    ${firstFreeSlot() ? '<button class="btn ghost block" data-act="create">Start a new career</button>' : '<p class="muted" style="font-size:13px">All three save slots are in use. Delete one in Career → Saves to start another.</p>'}`;
+  return `<h3>Your careers</h3>
+    <p class="muted" style="margin:-6px 0 0;font-size:13px">Three save slots. Careers save automatically after every action.</p>
+    <div class="choices">${state.slots.map((s) => s.empty
+    ? `<button class="choice slot-empty" data-act="create" data-arg="${s.id}">
+        <span class="row between"><span class="t">Empty slot</span><span class="badge">${slotName(s.id)}</span></span>
+        <span class="d">+ Start a new career here</span></button>`
+    : `<div class="slot-card">
+        <button class="choice" data-act="load" data-arg="${s.id}">
+          <span class="row between"><span class="t">${esc(s.team)}</span><span class="badge">${slotName(s.id)}</span></span>
+          <span class="d">Season ${s.season} · Round ${s.round} · ${s.races} race${s.races === 1 ? '' : 's'} run${s.titles ? ` · ${s.titles} title${s.titles > 1 ? 's' : ''}` : ''}${s.updated ? ` · saved ${new Date(s.updated).toLocaleDateString()}` : ''}</span>
+          <span class="slot-go">Continue ›</span></button>
+        <button class="btn small ghost slot-del" data-act="delSlot" data-arg="${s.id}" aria-label="Delete ${slotName(s.id)}">Delete</button>
+      </div>`).join('')}</div>
+    ${firstFreeSlot() ? '' : '<p class="muted" style="font-size:13px">All three slots are in use. Delete one to start another career.</p>'}`;
 }
 
 export function render() {
@@ -66,8 +77,11 @@ export function render() {
     </div>
     <div class="stack" style="gap:8px"><span class="muted" style="font-size:13px">Colour</span>
       <div class="swatches">${COLORS.map((c) => `<button data-act="color" data-arg="${c}" aria-label="Colour ${c}" aria-pressed="${ui.color === c}" style="background:${c}"></button>`).join('')}</div></div>`;
+  const target = ui.slot && state.slots.find((x) => x.id === ui.slot)?.empty ? ui.slot : firstFreeSlot() ?? 'slot1';
+  const anyUsed = state.slots.some((x) => !x.empty);
   return `<div class="stack" style="max-width:760px;margin:0 auto">
-    <div class="hero"><div class="eyebrow">Team principal</div><h1>Every decision. Every tenth. Every race.</h1>
+    ${anyUsed ? '<button class="btn small ghost" data-act="backToSlots" style="align-self:flex-start">‹ Your careers</button>' : ''}
+    <div class="hero"><div class="eyebrow">Team principal · new career in ${slotName(target)}</div><h1>Every decision. Every tenth. Every race.</h1>
       <p class="tag">Build a legacy in a world that races on without you.</p></div>
     <h3>How do you want to start?</h3>
     <div class="choices">${Object.entries(OPTIONS).map(([k, o]) => `
@@ -90,7 +104,15 @@ export const actions = {
   option: (el) => { readIdentity(); ui.option = el.dataset.arg; },
   team: (el) => { ui.teamId = el.dataset.arg; },
   color: (el) => { readIdentity(); ui.color = el.dataset.arg; },
-  create: () => { ui.creating = true; },
+  create: (el) => { ui.creating = true; ui.slot = el.dataset.arg ?? null; window.scrollTo(0, 0); },
+  backToSlots: () => { ui.creating = false; },
+  delSlot: (el) => {
+    const id = el.dataset.arg;
+    const s = state.slots.find((x) => x.id === id);
+    if (!confirm(`Delete ${slotName(id)} (${s?.team ?? 'career'}, season ${s?.season ?? ''})? This cannot be undone.`)) return false;
+    deleteSlot(id).then(() => renderApp());
+    return false;
+  },
   load: (el) => {
     loadSlot(el.dataset.arg).then(() => { location.hash = '#/home'; renderApp(); });
     return false;
@@ -100,7 +122,10 @@ export const actions = {
     const identity = ui.option === 'new'
       ? { name: ui.name, short: ui.short, color: ui.color, philosophy: 'New entrant', reputation: 40 }
       : null;
-    startCareer({ option: ui.option, teamId: ui.option === 'new' ? 'TID' : ui.teamId, identity }).then(() => {
+    const slot = ui.slot && state.slots.find((x) => x.id === ui.slot)?.empty ? ui.slot : firstFreeSlot();
+    if (!slot) { alert('All three save slots are in use. Delete one first.'); return false; }
+    startCareer({ option: ui.option, teamId: ui.option === 'new' ? 'TID' : ui.teamId, identity, slot }).then(() => {
+      ui.slot = null;
       ui.creating = false;
       location.hash = '#/home';
       renderApp();

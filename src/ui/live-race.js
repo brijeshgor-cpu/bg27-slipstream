@@ -21,6 +21,16 @@ export function mount(host, opts) {
   ctl.raf = requestAnimationFrame(frame);
 }
 
+/** Pause a running race (used by the game menu). Returns true if a race is on screen. */
+export function pauseIfRunning() {
+  const c = ctl;
+  if (!c?.host || c.done || c.result && c.skip) return false;
+  if (c.speed) c.prevSpeed = c.speed;
+  c.speed = 0; c.nextEvent = false; c.skip = false;
+  renderPanels(true);
+  return true;
+}
+
 export function unmount() {
   if (ctl?.raf) cancelAnimationFrame(ctl.raf);
   if (ctl) { ctl.raf = null; ctl.host = null; }

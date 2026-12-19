@@ -13,6 +13,9 @@ import { resetCoach } from '../coach.js';
 import { APP_VERSION } from '../../version.js';
 
 const ui = { tab: 'standings', season: null, scope: 'season', by: 'driver', message: null };
+/** Open a tab from elsewhere (the game menu). */
+export function openTab(tab) { ui.tab = tab; ui.message = null; }
+
 const TABS = [['standings', 'Standings'], ['calendar', 'Calendar'], ['stats', 'Stats'], ['history', 'History'], ['saves', 'Saves']];
 
 const circuitName = (id) => getWorld().circuits.find((c) => c.id === id)?.name ?? id;

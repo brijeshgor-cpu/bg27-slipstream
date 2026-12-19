@@ -83,7 +83,8 @@ const SECTIONS = [
       'Board confidence is measured against expectations, not points. Fifth in a midfield car can please the board more than a title fight in a top car.',
       'In the off-season: renew or replace drivers, pick sponsors and plan facilities, then start the next season from Home.',
       'Taking a job at a bigger team raises expectations. Your <b>legacy</b> score in History follows you between teams.',
-      '<b>Career → Saves</b> holds three save slots. Use <b>Export</b> to keep a backup file or move a career to another device.',
+      'The game saves automatically after every action. The <b>menu button</b> (☰, top right) has <b>Save now</b> and <b>Save and exit to main menu</b>. Opening it during a race pauses the race, and an unfinished race resumes from the same lap next time.',
+      'There are <b>three career slots</b>. The main page lists them: continue a career, start a new one in an empty slot, or delete one. <b>Career → Saves</b> also has <b>Export</b>, to keep a backup file or move a career to another device.',
     ],
   },
 ];
