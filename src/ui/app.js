@@ -126,7 +126,13 @@ document.addEventListener('change', (ev) => {
 
 /** Re-render only the main content (keeps shell + scroll position). */
 export function renderMain() {
-  if (!state.career || current === onboarding) { render(); return; }
+  if (!state.career || current === onboarding) {
+    // Re-render the start screen in place (e.g. picking a team) without jumping to the top.
+    const y = window.scrollY;
+    render();
+    window.scrollTo(0, y);
+    return;
+  }
   const main = document.getElementById('main');
   if (!main) { render(); return; }
   const y = window.scrollY;

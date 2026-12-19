@@ -88,7 +88,7 @@ export function render() {
       <button class="choice" data-act="option" data-arg="${k}" aria-pressed="${ui.option === k}">
         <span class="t">${esc(o.title)}</span><span class="d">${esc(o.blurb)}</span></button>`).join('')}</div>
     ${teamList}${identity}
-    <button class="btn primary block" data-act="start">Start career${ui.option === 'new' ? '' : ` with ${esc(TEAMS.find((t) => t.id === ui.teamId)?.name ?? '')}`}</button>
+    <div class="start-bar"><button class="btn primary block" data-act="start">Start career${ui.option === 'new' ? '' : ` with ${esc(TEAMS.find((t) => t.id === ui.teamId)?.name ?? '')}`}</button></div>
     <p class="muted version">Slipstream v${APP_VERSION}</p>
   </div>`;
 }
@@ -105,7 +105,7 @@ export const actions = {
   team: (el) => { ui.teamId = el.dataset.arg; },
   color: (el) => { readIdentity(); ui.color = el.dataset.arg; },
   create: (el) => { ui.creating = true; ui.slot = el.dataset.arg ?? null; window.scrollTo(0, 0); },
-  backToSlots: () => { ui.creating = false; },
+  backToSlots: () => { ui.creating = false; window.scrollTo(0, 0); },
   delSlot: (el) => {
     const id = el.dataset.arg;
     const s = state.slots.find((x) => x.id === id);
