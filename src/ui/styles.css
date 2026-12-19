@@ -649,3 +649,78 @@ main > .stack > div:first-child > h1:not(.grad)::after { content: ""; display: b
 .sp-how { border-left: 3px solid var(--col-money); color: var(--text); }
 .sp-sum { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 14px; margin-bottom: 8px; }
 .start-bar:has(.sp-sum) { background: var(--bg); border-top: 1px solid var(--line); padding-top: 10px; box-shadow: 0 -8px 16px -8px rgba(0,0,0,.25); }
+
+/* ================================================================ Race screen: compact layout */
+.race-hud { padding: 8px 12px; gap: 6px; }
+.race-hud .hud-row2 .btn.small { min-height: 30px; padding: 0 10px; font-size: 13px; }
+.ticker { cursor: pointer; padding-top: 5px; min-height: 22px; }
+.ticker .ev { grid-template-columns: 30px 1fr; }
+.ticker .ev .m { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.race-main { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1000px) { .race-main { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; } }
+.race-panel { padding: 8px; display: grid; gap: 6px; }
+.panel-tabs { width: 100%; }
+.panel-tabs button { flex: 1; min-height: 30px; font-size: 13px; }
+.panel-tabs button[aria-pressed="true"] { background: var(--sec-weekend); color: #fff; box-shadow: none; }
+.rp { display: none; }
+.race-panel[data-panel="map"] .rp-map, .race-panel[data-panel="timing"] .rp-timing, .race-panel[data-panel="feed"] .rp-feed { display: block; }
+.rp-map svg { display: block; width: 100%; height: clamp(150px, 26vh, 230px); }
+.rp-timing, .rp-feed { height: clamp(150px, 26vh, 230px); overflow-y: auto; overscroll-behavior: contain; }
+.rp-feed .feed { max-height: none; overflow: visible; padding: 0 4px; }
+@media (min-width: 1000px) { .rp-map svg, .rp-timing, .rp-feed { height: 420px; } }
+.driver-cards { gap: 10px; }
+.dc { padding: 10px 12px; gap: 8px; }
+.dc-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dc-head .p { font-size: 26px; font-weight: 800; line-height: 1; color: var(--team); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; flex: none; }
+:root[data-theme="dark"] .dc-head .p { filter: brightness(1.25); }
+.dc-head .nm { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
+.dc-head .nm b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc-head .nm .muted { font-size: 12px; white-space: nowrap; }
+.dc-tyre-mini { display: grid; grid-template-columns: auto auto; gap: 2px 5px; align-items: center; justify-items: end; font-size: 12px; flex: none; }
+.dc-tyre-mini .age { color: var(--muted); font-weight: 700; }
+.dc-tyre-mini .wbar { width: 46px; height: 5px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.dc-tyre-mini .wbar i { display: block; height: 100%; background: var(--good); }
+.dc-tyre-mini .wbar.warn i { background: var(--warn); } .dc-tyre-mini .wbar.bad i { background: var(--bad); }
+.dc-alert { font-size: 12px; font-weight: 750; color: #fff; background: var(--bad); border-radius: 8px; padding: 4px 8px; }
+.dc .dc-rel { gap: 3px; }
+.dc .dc-rel > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dc .dc-k { width: 50px; }
+.dc-flag { font-size: 10px; letter-spacing: .06em; padding: 1px 5px; border-radius: 5px; color: #fff; vertical-align: 1px; }
+.dc-flag.good { background: var(--good); } .dc-flag.bad { background: var(--bad); }
+.dc-pace { width: 100%; }
+.dc-pace button { flex: 1; min-height: 30px; font-size: 13px; padding: 0 4px; }
+.dc-pace .mode-auto[aria-pressed="true"] { background: var(--col-drivers); color: #fff; box-shadow: none; }
+.dc-pace .mode-push[aria-pressed="true"] { background: var(--bad); color: #fff; box-shadow: none; }
+.dc-pace .mode-balanced[aria-pressed="true"] { background: var(--col-car); color: #fff; box-shadow: none; }
+.dc-pace .mode-conserve[aria-pressed="true"] { background: var(--good); color: #fff; box-shadow: none; }
+.dc-pit { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.dc-pit .pl { margin-right: auto; display: inline-flex; align-items: center; gap: 4px; }
+.dc-pit .btn.small { min-height: 30px; padding: 0 9px; }
+.dc-box { display: inline-flex; gap: 6px; align-items: center; }
+.dc-box .seg button { min-height: 30px; min-width: 28px; padding: 0 6px; font-size: 12px; font-weight: 800; }
+.team-orders { padding: 8px 12px; }
+.team-orders .seg button { min-height: 30px; font-size: 13px; }
+.race-page { gap: 8px; }
+.race-eyebrow { margin: 0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.race-page .race-screen { gap: 10px; }
+.race-hud .hud-row2 { flex-wrap: nowrap; gap: 8px; }
+.race-hud .hud-row2 [data-hudbtns] { flex-wrap: nowrap; }
+.race-hud .hud-weather { flex: none; gap: 5px; }
+.ticker .ev > span:last-child { display: block; min-width: 0; }
+.ticker .evtag { margin-right: 5px; vertical-align: 1px; }
+.ticker .ev .m { display: inline; }
+.ticker .ev:not(:has(.actions)) > span:last-child { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.rp-timing thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.rp-map svg { height: clamp(120px, 18vh, 200px); }
+@media (min-width: 1000px) { .rp-map svg { height: 420px; } }
+@media (max-width: 599px) { .race-eyebrow { display: none; } }
+.dc { padding: 8px 12px; gap: 6px; }
+.dc-pit { flex-wrap: nowrap; gap: 5px; }
+.dc-pit .pl { gap: 3px; white-space: nowrap; }
+.dc-pit .btn.small.nudge { min-height: 28px; min-width: 26px; padding: 0 6px; font-size: 15px; line-height: 1; }
+.dc-box { gap: 5px; }
+.dc-box .seg { padding: 2px; }
+.dc-box .seg button { min-width: 24px; padding: 0 4px; min-height: 28px; }
+.dc-pit .dc-box .btn.small { min-height: 30px; padding: 0 10px; }
+.team-orders { flex-wrap: nowrap; gap: 10px; }
+.team-orders .seg button { padding: 0 12px; }

@@ -57,6 +57,10 @@ export function render() {
   else if (stage === 'RACE' || stage === 'SPRINT') body = '<div id="live-root"></div>';
   else body = postView(kind);
   const sprint = w.format === 'sprint';
+  // During a live race the header shrinks to one line so the race fits on the screen.
+  if (stage === 'RACE' || stage === 'SPRINT') {
+    return `<div class="stack race-page"><div class="eyebrow race-eyebrow">Round ${w.round} · ${esc(c.name)} · ${stage === 'SPRINT' ? 'Sprint' : 'Grand Prix'}</div>${body}</div>`;
+  }
   return `<div class="stack">
     <div><div class="eyebrow">Round ${w.round} · ${esc(c.location)}${sprint ? ' · <span class="badge red" style="vertical-align:1px">Sprint weekend</span>' : ''}</div><h1>${esc(c.name)}</h1></div>
     ${stepper(stage)}
@@ -93,7 +97,7 @@ export function mount(root) {
     key: `${state.settings.slot}-${state.career.season}-${w.round}-${kind}`,
     makeConfig: () => raceConfig(ws(), W(), C(), chosenOptions(kind), { autoEngineer }, kind),
     circuit: C(), world: W(), playerTeamId: myTeam(), settings: state.settings, resume, kind,
-    coachHtml: coach('race', 'Watching the race', 'The <b>bar at the top</b> stays in view: lap count, speed and the latest news. Use <b>Pause</b> or 1×–10× to set the speed. <b>Next event</b> fast-forwards to the next thing that matters, and <b>Finish race</b> simulates to the end. Each <b>driver card</b> shows the gap to the cars around them, tyre wear and the pit plan. <b>Push</b> is faster but wears tyres, <b>Conserve</b> makes them last, and <b>Box</b> pits at the end of the lap. Below that is the full timing list.'),
+    coachHtml: coach('race', 'Watching the race', 'The <b>bar at the top</b> stays in view: lap count, speed and the latest news. Use <b>Pause</b> or 1×–10× to set the speed. <b>Next event</b> fast-forwards to the next thing that matters, and <b>Finish</b> simulates to the end. Tap <b>Track</b>, <b>Timing</b> or <b>Messages</b> to switch the panel (tap the news line for all messages). Each <b>driver card</b> shows the gaps around them, tyre wear and the pit plan. <b>Push</b> is faster but wears tyres, <b>Save tyres</b> makes them last, and <b>Box</b> pits at the end of the lap.'),
     onProgress: (p) => { const cur = ws(); if (cur.live?.kind === kind) { Object.assign(cur.live, p); save(); } },
     onFinish: (result, log) => {
       const cur = ws();

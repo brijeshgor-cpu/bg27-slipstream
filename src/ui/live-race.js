@@ -42,7 +42,7 @@ function createController(opts) {
     events: [], shown: -1, flushed: 0, result: null, done: false, skip: false, nextEvent: false,
     pendingPit: {}, log: { positions: {}, laps: {}, events: [] }, players: [], dnfT: {},
     circuit: opts.circuit, rate: opts.circuit.baseLap / 20, teamOrder: null,
-    commands: [], restoring: false,
+    commands: [], restoring: false, panel: 'map',
   };
   c.worker = new Worker(new URL('../sim/race-worker.js', import.meta.url), { type: 'module' });
   c.worker.onmessage = ({ data }) => onMessage(c, data);
@@ -203,11 +203,11 @@ function tickerWorthy(c, e) {
   return involvesMe(c, e);
 }
 
-/** The news strip in the top bar: the latest two messages that matter. */
+/** The news strip in the top bar: the latest message that matters (tap for all messages). */
 function renderTicker(c, fresh = false) {
   const el = c.host?.querySelector('[data-ticker]');
   if (!el) return;
-  const list = c.events.slice(0, c.flushed).filter((e) => tickerWorthy(c, e)).slice(-2).reverse();
+  const list = c.events.slice(0, c.flushed).filter((e) => tickerWorthy(c, e)).slice(-1);
   if (!list.length) { el.innerHTML = '<div class="ev muted"><span class="l"></span><span class="m">News from the race appears here.</span></div>'; return; }
   el.innerHTML = list.map((e, i) => eventHtml(c, e).replace('class="ev ', `class="ev ${i ? 'old ' : ''}${!i && fresh && (involvesMe(c, e) || BIG.includes(e.type)) ? 'hot ' : ''}`)).join('');
 }
@@ -254,8 +254,9 @@ function drawCars(c) {
 function buildDom() {
   const c = ctl;
   c.pathLen = 0;
+  const tab = (k, l) => `<button data-live="panel" data-arg="${k}" aria-pressed="${c.panel === k}">${l}</button>`;
   c.host.innerHTML = `
-  <div class="stack">
+  <div class="stack race-screen">
     ${c.opts?.coachHtml ?? ''}
     <section class="section race-hud">
       <div class="hud-row">
@@ -264,19 +265,18 @@ function buildDom() {
       </div>
       <div class="hud-row hud-row2"><div class="row" style="gap:6px" data-hudbtns></div><div data-weather class="hud-weather"></div></div>
       <div data-flag></div>
-      <div class="ticker" data-ticker aria-live="polite"></div>
+      <div class="ticker" data-ticker data-live="panel" data-arg="feed" aria-live="polite" title="Tap to see all race messages"></div>
     </section>
-    <div class="race-layout">
-      <div class="stack">
-        <section class="section" style="padding:10px">${circuitSvg(c.circuit, { id: 'live-map' })}</section>
-        <div class="stack" data-drivers></div>
-      </div>
-      <div class="stack">
-        <section class="section" style="padding:12px 10px"><h3 style="margin:2px 6px 6px">Timing</h3><table class="timing">
-          <thead><tr><th></th><th>Driver</th><th class="r hide-s">Gap</th><th class="r">Int</th><th class="r">Tyre</th><th class="r">Age</th></tr></thead><tbody data-timing></tbody></table>
-          <p class="muted" style="font-size:12px;margin:8px 6px 0">Int: gap to the car in front. <span class="hide-s-inline">Gap: behind the leader. </span>Age: laps on the current tyres. Your cars are highlighted.</p></section>
-        <section class="section"><h3>All race messages</h3><div class="feed" data-feed></div></section>
-      </div>
+    <div class="race-main">
+      <div class="stack driver-cards" data-drivers></div>
+      <section class="section race-panel" data-panel="${c.panel}">
+        <div class="seg panel-tabs" role="tablist">${tab('map', 'Track')}${tab('timing', 'Timing')}${tab('feed', 'Messages')}</div>
+        <div class="rp rp-map">${circuitSvg(c.circuit, { id: 'live-map' })}</div>
+        <div class="rp rp-timing"><table class="timing">
+          <thead><tr><th></th><th>Driver</th><th class="r hide-s">Gap</th><th class="r" title="Gap to the car in front">Int</th><th class="r">Tyre</th><th class="r" title="Laps on these tyres">Age</th></tr></thead><tbody data-timing></tbody></table>
+          <p class="muted" style="font-size:12px;margin:8px 6px 4px">Int: gap to the car in front. <span class="hide-s-inline">Gap: behind the leader. </span>Age: laps on the current tyres.</p></div>
+        <div class="rp rp-feed"><div class="feed" data-feed></div></div>
+      </section>
     </div>
   </div>`;
   // Restore feed on re-mount.
@@ -301,8 +301,8 @@ function renderPanels(force) {
   const fc = snap.forecast ?? [];
   q('[data-weather]').innerHTML = `
     <span class="badge ${w > 0.05 ? 'wx-wet' : 'wx-dry'}">${w > 0.05 ? 'Wet' : 'Dry'}${w > 0.05 ? ` ${Math.round(w * 100)}%` : ''}</span>
-    <span class="muted">${snap.trackTemp}°</span>
-    ${fc.length ? `<span class="muted" title="Chance of rain over the next 10 laps">Rain</span><div class="forecast" style="width:60px;height:20px">${fc.map((p) => `<i style="height:${Math.max(8, p * 100)}%;opacity:${0.25 + p * 0.75}"></i>`).join('')}</div>` : ''}`;
+    <span class="muted">${Math.round(snap.trackTemp)}°</span>
+    ${fc.length ? `<div class="forecast" title="Chance of rain over the next 10 laps" style="width:44px;height:18px">${fc.map((p) => `<i style="height:${Math.max(8, p * 100)}%;opacity:${0.25 + p * 0.75}"></i>`).join('')}</div>` : ''}`;
 
   let flag = '';
   if (c.done) flag = '<div class="flag-banner CHEQ">CHEQUERED FLAG</div>';
@@ -314,8 +314,8 @@ function renderPanels(force) {
   q('[data-speed]').innerHTML = c.done
     ? '<button class="btn primary" data-live="results">View results</button>'
     : `<div class="seg">${SPEEDS.map(([l, v]) => `<button data-live="speed" data-arg="${v}" aria-pressed="${!c.nextEvent && !c.skip && c.speed === v}" class="${v === 0 ? 'on-accent' : ''}">${l}</button>`).join('')}</div>`;
-  q('[data-hudbtns]').innerHTML = c.done ? '' : `<button class="btn small" data-live="next" aria-pressed="${c.nextEvent}">Next event ⏭</button>
-       <button class="btn small ghost" data-live="skip">Finish race</button>`;
+  q('[data-hudbtns]').innerHTML = c.done ? '' : `<button class="btn small" data-live="next" aria-pressed="${c.nextEvent}" title="Fast-forward to the next thing that matters">Next event ⏭</button>
+       <button class="btn small ghost" data-live="skip" title="Simulate to the end">Finish</button>`;
 
   // Timing
   const running = snap.cars.filter((x) => x.status === 'running');
@@ -377,48 +377,45 @@ function driverCard(c, snap, id) {
   const rel = (other, isAhead) => {
     if (!other) return isAhead ? '<b>Leading the race</b>' : '<span class="muted">Last on the road</span>';
     const g = gapTrend(c, x, other);
-    if (other.lapsDown !== x.lapsDown && isAhead) return `${esc(sur(c, other.id))} ahead is on another lap`;
+    if (other.lapsDown !== x.lapsDown && isAhead) return `<b>${esc(sur(c, other.id))}</b> <span class="muted">is a lap ahead</span>`;
     let trend = '';
     if (!neutral && Math.abs(g.change) >= 0.1) {
       const closing = g.change < 0;
       trend = isAhead
-        ? (closing ? ` <span class="good-t">closing ${Math.abs(g.change).toFixed(1)}s/lap</span>` : ` <span class="bad-t">dropping back ${g.change.toFixed(1)}s/lap</span>`)
-        : (closing ? ` <span class="bad-t">closing in ${Math.abs(g.change).toFixed(1)}s/lap</span>` : ` <span class="good-t">pulling away ${g.change.toFixed(1)}s/lap</span>`);
+        ? (closing ? ` <span class="good-t">▼${Math.abs(g.change).toFixed(1)}s/lap</span>` : ` <span class="bad-t">▲${g.change.toFixed(1)}s/lap</span>`)
+        : (closing ? ` <span class="bad-t">▼${Math.abs(g.change).toFixed(1)}s/lap</span>` : ` <span class="good-t">▲${g.change.toFixed(1)}s/lap</span>`);
     }
-    const close = g.now < 1 && !neutral ? (isAhead ? ' · <b>close enough to attack</b>' : ' · <b>under pressure</b>') : '';
-    return `${g.now.toFixed(1)}s ${isAhead ? 'behind' : 'ahead of'} <b>${esc(sur(c, other.id))}</b> (P${other.pos})${trend}${close}`;
+    const close = g.now < 1 && !neutral ? (isAhead ? ' <b class="dc-flag good">ATTACK</b>' : ' <b class="dc-flag bad">DEFEND</b>') : '';
+    return `<b>${esc(sur(c, other.id))}</b> <span class="muted">P${other.pos}</span> <b class="num">${g.now.toFixed(1)}s</b>${trend}${close}`;
   };
-  const wearLabel = wear > 1 ? '<b class="bad-t">past their best: pit soon</b>' : wear > 0.75 ? '<b class="warn-t">wearing out</b>' : '';
-  return `<section class="section driver-card" style="--team:${esc(d.color)}">
-    <div class="head"><span class="p">P${x.pos}</span><b>${esc(d.name)}</b><span class="muted" style="margin-left:auto;font-size:13px">${x.grid ? `Started P${x.grid} · ` : ''}Last ${lapTime(x.lastLap || null)}</span></div>
+  const wcls = wear > 1 ? 'bad' : wear > 0.75 ? 'warn' : 'good';
+  const toGo = nextLap ? Math.max(0, nextLap - snap.lap) : 0;
+  const pitInfo = pend
+    ? `<b class="accent">Boxing end of lap ${pend.lap}</b> for ${tyre(pend.compound)}`
+    : nextLap ? `<span class="muted">Pit</span><button class="btn small nudge" data-live="plan" data-driver="${id}" data-arg="-1" aria-label="Pit a lap earlier">‹</button><b class="num" title="${toGo} laps to go">L${nextLap}</b><button class="btn small nudge" data-live="plan" data-driver="${id}" data-arg="1" aria-label="Pit a lap later">›</button>${x.nextStop.compound ? tyre(x.nextStop.compound) : ''}` : '<span class="muted">No stop planned</span>';
+  return `<section class="section driver-card dc" style="--team:${esc(d.color)}">
+    <div class="dc-head"><span class="p">P${x.pos}</span>
+      <span class="nm"><b>${esc(d.name)}</b><span class="muted">${x.grid ? `from P${x.grid} · ` : ''}${lapTime(x.lastLap || null)}</span></span>
+      <span class="dc-tyre-mini" title="${COMPOUNDS[x.compound].name}, ${x.tyreAge} laps old, ${Math.round(wear * 100)}% of tyre life used">${tyre(x.compound)}<span class="age">${x.tyreAge}L</span>
+        <span class="wbar ${wcls}"><i style="width:${Math.min(100, wear * 100)}%"></i></span><b class="${wcls}-t">${Math.round(wear * 100)}%</b></span></div>
+    ${wear > 1 ? '<div class="dc-alert">Tyres past their best: pit soon</div>' : ''}
     <div class="dc-rel">
       <div><span class="dc-k ahead">Ahead</span>${rel(ahead, true)}</div>
       <div><span class="dc-k behind">Behind</span>${rel(behind, false)}</div>
     </div>
-    <div class="dc-tyre">
-      <span>${tyre(x.compound)} ${COMPOUNDS[x.compound].name}, ${x.tyreAge} lap${x.tyreAge === 1 ? '' : 's'} old</span>
-      <span class="dc-wear"><span class="muted">Tyre life used ${Math.round(wear * 100)}%</span> ${wearLabel}<div class="bar ${wear > 1 ? 'bad' : wear > 0.75 ? 'warn' : 'good'}"><i style="width:${Math.min(100, wear * 100)}%"></i></div></span>
-    </div>
-    <div>
-      <div class="seg" style="width:100%">${[['auto', 'Auto'], ['push', 'Push'], ['balanced', 'Balanced'], ['conserve', 'Conserve']].map(([m, l]) => `<button class="mode-${m}" data-live="mode" data-driver="${id}" data-arg="${m}" aria-pressed="${cmdMode === m}">${l}</button>`).join('')}</div>
-      <div class="mode-help mode-${cmdMode}">Pace: ${MODE_HELP[cmdMode]}</div>
-    </div>
-    <div class="row between" style="gap:8px">
-      <span style="font-size:13px">${pend ? `<b class="accent">Boxing at the end of lap ${pend.lap} for ${COMPOUNDS[pend.compound].name}</b>` : nextLap ? `Pit plan: <b>lap ${nextLap}</b>${x.nextStop.compound ? ` for ${COMPOUNDS[x.nextStop.compound].name}` : ''} <span class="muted">(${Math.max(0, nextLap - snap.lap)} to go)</span>` : '<span class="muted">No more stops planned</span>'}</span>
-      ${nextLap && !pend ? `<span class="row" style="gap:6px"><button class="btn small" data-live="plan" data-driver="${id}" data-arg="-1" aria-label="Pit a lap earlier">−1</button><button class="btn small" data-live="plan" data-driver="${id}" data-arg="1" aria-label="Pit a lap later">+1</button></span>` : ''}
-    </div>
-    <div class="row" style="gap:8px">
-      <span class="muted" style="font-size:12px">Pit now for</span>
-      <div class="seg">${tyres.map((t) => `<button class="tp-${t}" data-live="tyre" data-driver="${id}" data-arg="${t}" aria-pressed="${sel === t}" title="${COMPOUNDS[t].name}">${t}</button>`).join('')}</div>
-      <button class="btn small primary" data-live="box" data-driver="${id}" ${pend || c.done || snap.lap >= c.totalLaps - 1 ? 'disabled' : ''}>Box</button>
+    <div class="seg dc-pace">${[['auto', 'Auto'], ['push', 'Push'], ['balanced', 'Normal'], ['conserve', 'Save tyres']].map(([m, l]) => `<button class="mode-${m}" data-live="mode" data-driver="${id}" data-arg="${m}" aria-pressed="${cmdMode === m}" title="${MODE_HELP[m]}">${l}</button>`).join('')}</div>
+    <div class="dc-pit">
+      <span class="pl">${pitInfo}</span>
+      ${pend ? '' : `<span class="dc-box"><span class="seg tyres">${tyres.map((t) => `<button class="tp-${t}" data-live="tyre" data-driver="${id}" data-arg="${t}" aria-pressed="${sel === t}" title="Pit now for ${COMPOUNDS[t].name}">${t}</button>`).join('')}</span>
+      <button class="btn small primary" data-live="box" data-driver="${id}" ${c.done || snap.lap >= c.totalLaps - 1 ? 'disabled' : ''}>Box</button></span>`}
     </div>
   </section>`;
 }
 
 function teamOrdersCard(c, snap) {
   const o = snap.teamOrders?.[c.drivers[c.players[0]]?.teamId] ?? null;
-  return `<section class="section row between"><span class="muted" style="font-size:13px">Team orders</span>
-    <div class="seg">${[[null, 'Free to race'], ['hold', 'Hold'], ['swap', 'Swap']].map(([v, l]) => `<button data-live="order" data-arg="${v ?? ''}" aria-pressed="${(o ?? null) === v}">${l}</button>`).join('')}</div></section>`;
+  return `<section class="section row between team-orders"><span class="muted" style="font-size:13px" title="Free: both race. Hold: keep positions. Swap: let the faster car by.">Team orders</span>
+    <div class="seg">${[[null, 'Free'], ['hold', 'Hold'], ['swap', 'Swap']].map(([v, l]) => `<button data-live="order" data-arg="${v ?? ''}" aria-pressed="${(o ?? null) === v}">${l}</button>`).join('')}</div></section>`;
 }
 
 function handled(c, el) {
@@ -437,6 +434,19 @@ function onClick(ev) {
   const c = ctl;
   const act = el.dataset.live;
   const id = el.dataset.driver;
+  if (act === 'panel') {
+    c.panel = el.dataset.arg;
+    const panel = c.host.querySelector('.race-panel');
+    panel.dataset.panel = c.panel;
+    panel.querySelectorAll('[data-live="panel"]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.arg === c.panel)));
+    if (c.panel === 'timing') {
+      const box = panel.querySelector('.rp-timing');
+      const me = box.querySelector('tr.me');
+      if (me) box.scrollTop = Math.max(0, me.offsetTop - 60);
+    }
+    if (el.closest('[data-ticker]')) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    return;
+  }
   if (act === 'speed') { c.speed = Number(el.dataset.arg); c.nextEvent = false; c.skip = false; }
   else if (act === 'next') { c.nextEvent = true; c.speed = c.speed || c.prevSpeed || 1; }
   else if (act === 'skip') { c.skip = true; c.nextEvent = false; requestStep(c); }

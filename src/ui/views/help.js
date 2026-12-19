@@ -30,10 +30,10 @@ const SECTIONS = [
   },
   {
     id: 'race', short: 'Live race', title: 'Running the race', shots: [['live', 'Live race: track map and timing'], ['live-controls', 'Driver controls: pace, pit plan, tyres, Box']],
-    body: `<p>The race plays out live on the track map. The <b>bar at the top</b> stays in view as you scroll: lap count, speed buttons (pause, 1× to 10×), <b>Next event</b> to fast-forward to the next thing that matters, <b>Finish race</b>, and the latest two race messages.</p>
+    body: `<p>The race plays out live on the track map. The <b>bar at the top</b> stays in view as you scroll: lap count, speed buttons (pause, 1× to 10×), <b>Next event</b> to fast-forward to the next thing that matters, <b>Finish</b> (simulate to the end), and the latest race message (tap it to see them all). Below it, one panel switches between <b>Track</b>, <b>Timing</b> and <b>Messages</b>, and your two driver cards sit underneath, so everything fits on one screen.</p>
       <p>Each <b>driver card</b> says in plain words how far you are from the cars ahead and behind, whether the gap is closing, how much tyre life is used, and when the next stop is planned.</p>`,
     tips: [
-      '<b>Pace modes:</b> Push is faster but wears the tyres, Conserve stretches a stint, Auto lets the engineer decide.',
+      '<b>Pace modes:</b> Push is faster but wears the tyres, Normal is race pace, Save tyres stretches a stint, Auto lets the engineer decide.',
       'Use <b>−1 / +1</b> to move the planned stop. Pick a compound and press <b>Box</b> to pit at the end of the lap.',
       'A <b>safety car</b> makes a stop much cheaper. If your stop is within a few laps, boxing under the safety car usually pays.',
       'When rain arrives, the first cars onto intermediates gain or lose the most. Watch the lap times of the cars that pitted early.',
