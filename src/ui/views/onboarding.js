@@ -1,7 +1,6 @@
 import { TEAMS } from '../../data/teams.js';
 import { DRIVERS } from '../../data/drivers.js';
 import { driverRating } from '../../career/market.js';
-import { APP_VERSION } from '../../version.js';
 import { sponsorChoices, SPONSOR_TIERS, DEAL_STYLES } from '../../career/finance.js';
 import { state, startCareer, loadSlot, firstFreeSlot, deleteSlot } from '../store.js';
 import { esc, teamDot } from '../components.js';
@@ -94,7 +93,6 @@ function sponsorStep() {
     ${Object.keys(SPONSOR_TIERS).map(tierBlock).join('')}
     <div class="start-bar"><div class="sp-sum"><span>Partners pay <b class="money-t">$${total.toFixed(1)}M</b> a season</span><span class="muted">+ up to $${bonus.toFixed(1)}M in bonuses</span></div>
       <button class="btn primary block" data-act="start">Start career with ${esc(t.name)}</button></div>
-    <p class="muted version">Slipstream v${APP_VERSION}</p>
   </div>`;
 }
 
@@ -104,7 +102,7 @@ export function render() {
   if (picker) {
     return `<div class="stack" style="max-width:760px;margin:0 auto">
       <div class="hero"><div class="eyebrow">Team principal</div><h1 class="grad">Welcome back.</h1>
-        <p class="tag">The paddock kept racing while you were away.</p></div>${picker}<p class="muted version">Slipstream v${APP_VERSION}</p></div>`;
+        <p class="tag">The paddock kept racing while you were away.</p></div>${picker}</div>`;
   }
   const teamList = ui.option === 'new' ? '' : `
     <h3>Choose your team</h3>
@@ -130,7 +128,6 @@ export function render() {
         <span class="t">${esc(o.title)}</span><span class="d">${esc(o.blurb)}</span></button>`).join('')}</div>
     ${teamList}${identity}
     <div class="start-bar"><button class="btn primary block" data-act="toSponsors">Next: choose sponsors${ui.option === 'new' ? '' : ` for ${esc(TEAMS.find((t) => t.id === ui.teamId)?.name ?? '')}`} ›</button></div>
-    <p class="muted version">Slipstream v${APP_VERSION}</p>
   </div>`;
 }
 

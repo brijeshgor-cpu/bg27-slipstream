@@ -1,4 +1,5 @@
 // SLIPSTREAM app shell: hash router, five sections, delegated actions.
+import { APP_VERSION, updatedLabel } from '../version.js';
 import { state, save, flush, init, playerTeam, touchWorld } from './store.js';
 import { ICONS, esc } from './components.js';
 import * as onboarding from './views/onboarding.js';
@@ -84,7 +85,7 @@ export function render() {
   const name = route();
   if (!state.career) {
     current = name === 'help' ? help : onboarding;
-    root.innerHTML = `<div class="shell" style="padding-bottom:0"><header class="topbar"><div class="brand">SLIP<b>STREAM</b></div><div class="spacer"></div>${topActions(name)}</header><main id="main">${current.render()}</main></div>`;
+    root.innerHTML = `<div class="shell" style="padding-bottom:0"><header class="topbar"><div class="brand">SLIP<b>STREAM</b></div><div class="spacer"></div>${topActions(name)}</header><main id="main">${current.render()}</main><footer class="app-foot">Slipstream v${APP_VERSION} · Updated ${updatedLabel()}</footer></div>`;
     current.mount?.(document.getElementById('main'));
     window.scrollTo(0, 0);
     return;
@@ -100,6 +101,7 @@ export function render() {
     </header>
     <nav class="nav" aria-label="Primary">${SECTIONS.map(([id, label]) => `<a href="#/${id}" ${id === name ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${label}</span></a>`).join('')}</nav>
     <main id="main">${view.render()}</main>
+    <footer class="app-foot">Slipstream v${APP_VERSION} · Updated ${updatedLabel()}</footer>
   </div>`;
   view.mount?.(document.getElementById('main'));
   window.scrollTo(0, 0);
