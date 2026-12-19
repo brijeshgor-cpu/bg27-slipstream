@@ -27,7 +27,7 @@ export function generateWeather(seed, circuit, laps, opts = {}) {
     }
   }
   const trackTempBase = circuit.temp + gauss(seed, P.TEMP, 1) * 4;
-  return { rain, trackTempBase, airTemp: trackTempBase - 12, events };
+  return { rain, trackTempBase, airTemp: trackTempBase - 12, events, rainChance };
 }
 
 /**
@@ -37,13 +37,15 @@ export function generateWeather(seed, circuit, laps, opts = {}) {
  */
 export function forecast(weather, seed, teamIdx, fromLap, horizon = 10) {
   const shift = Math.round(gauss(seed, P.WEATHER, 50, teamIdx) * 2);
+  const clim = weather.rainChance ?? 0.1;
   const out = [];
   for (let k = 1; k <= horizon; k++) {
     const l = Math.min(weather.rain.length - 1, Math.max(0, fromLap + k + shift));
     const truth = weather.rain[l] > 0.05 ? 1 : 0;
-    const accuracy = 0.95 - k * 0.025;
-    const prob = truth ? accuracy : 1 - accuracy - 0.02;
-    out.push(Math.max(0, Math.min(1, prob)));
+    // Skill decays with range towards climatology (the circuit's base rain chance), not 50/50.
+    const skill = Math.max(0.15, 0.97 - k * 0.035);
+    const noise = gauss(seed, P.WEATHER, 60 + teamIdx, fromLap * 64 + k) * 0.04;
+    out.push(Math.max(0, Math.min(1, skill * truth + (1 - skill) * clim * 0.5 + noise)));
   }
   return out;
 }

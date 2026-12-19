@@ -2,13 +2,14 @@
 
 *Every decision. Every tenth. Every race.*
 
-Phase 1: headless, deterministic race-simulation engine with validation harness. No dependencies (Node ≥ 20).
-
-- Design, architecture, engine explanation, validation method and roadmap: [`docs/DESIGN.md`](docs/DESIGN.md)
-- Latest validation report: [`reports/validation-latest.md`](reports/validation-latest.md)
+An installable, offline web app (no build step, no dependencies). Phase 1 (simulation engine) and Phase 2 (race weekend experience) are complete.
 
 ```bash
-npm test
-npm run validate
-node tools/demo-race.js SAH 42
+npm run serve     # open http://localhost:8123 (phone: add to home screen to install)
+npm test          # unit tests
+npm run validate  # simulation validation: 2,400 races + 40 seasons
+npm run e2e       # end-to-end browser test (server running, Playwright installed)
 ```
+
+- Design, architecture, engine, validation and roadmap: [`docs/DESIGN.md`](docs/DESIGN.md)
+- Latest validation report: [`reports/validation-latest.md`](reports/validation-latest.md)

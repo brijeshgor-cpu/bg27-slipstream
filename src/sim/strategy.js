@@ -114,12 +114,12 @@ export function preRaceOptions({ circuit, regs, rate, pitLoss, totalLaps, ruleWa
   for (const p of all) {
     if (seen.has(p.seq)) continue;
     seen.add(p.seq);
-    out.push({ ...p, startCompound: p.seq[0], delta: p.cost - all[0].cost, risk: strategyRisk(p, totalLaps, circuit) });
+    out.push({ ...p, startCompound: p.seq[0], delta: p.cost - all[0].cost, risk: strategyRisk(p, totalLaps, circuit, rate) });
   }
   return out;
 }
 
-function strategyRisk(plan, totalLaps, circuit) {
+function strategyRisk(plan, totalLaps, circuit, rate) {
   const stints = [];
   let prev = 0;
   let comp = plan.seq[0];
@@ -127,8 +127,9 @@ function strategyRisk(plan, totalLaps, circuit) {
   stints.push({ comp, laps: totalLaps - prev });
   const notes = [];
   for (const s of stints) {
-    const life = COMPOUNDS[s.comp].life / Math.max(0.6, circuit.deg);
-    if (s.laps > life * 1.05) notes.push(`${COMPOUNDS[s.comp].name} stint of ${s.laps} laps is beyond its expected life`);
+    // Usable life in laps at this car's wear rate; the optimiser may run a little into the cliff.
+    const life = COMPOUNDS[s.comp].life / Math.max(0.3, rate);
+    if (s.laps > life * 1.15) notes.push(`${COMPOUNDS[s.comp].name} stint of ${s.laps} laps is beyond its expected life`);
   }
   if (plan.stops.length >= 2 && circuit.overtaking > 0.7) notes.push('Extra stop needs on-track passes at a hard-to-overtake circuit');
   if (plan.stops.length === 0) notes.push('No stop: very exposed to safety cars');

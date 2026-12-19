@@ -38,9 +38,11 @@ test('order equals cumulative-time order on every lap, dry and wet', () => {
     while (!e.finished) e.step();
     assert.equal(e.stats.invariantViolations, 0, `${cid}`);
     for (const snap of e.snapshots) {
-      for (let i = 1; i < snap.cars.length; i++) {
-        assert.ok(snap.cars[i].interval > 0, `${cid} lap ${snap.lap}: non-positive interval`);
-        assert.ok(Math.abs(snap.cars[i].gap - (snap.cars[i - 1].gap + snap.cars[i].interval)) < 0.01);
+      const cars = snap.cars.filter((x) => x.status === 'running');
+      for (let i = 1; i < cars.length; i++) {
+        if (snap.lap === 0) { assert.ok(cars[i].t > cars[i - 1].t); continue; }
+        assert.ok(cars[i].interval > 0, `${cid} lap ${snap.lap}: non-positive interval`);
+        assert.ok(Math.abs(cars[i].gap - (cars[i - 1].gap + cars[i].interval)) < 0.01);
       }
     }
   }

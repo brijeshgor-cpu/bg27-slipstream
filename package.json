@@ -8,6 +8,9 @@
     "test": "node --test tests/*.test.js",
     "validate": "node tools/validate.js",
     "validate:quick": "node tools/validate.js --races 600 --seasons 10",
-    "demo": "node tools/demo-race.js"
+    "demo": "node tools/demo-race.js",
+    "e2e": "NODE_PATH=$(npm root -g) node tools/e2e.mjs",
+    "serve": "python3 -m http.server 8123",
+    "build:sw": "node tools/build-sw.js"
   }
 }

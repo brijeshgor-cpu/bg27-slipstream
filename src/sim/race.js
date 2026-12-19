@@ -66,6 +66,7 @@ export class RaceEngine {
         penalty: 0, warnings: 0, damage: 0, fuel: fuel0, bestLap: Infinity, lastLap: 0,
         overtakes: 0, lostPlaces: 0, controlled: this.options.playerTeamId === e.team.id,
         cmd: {}, pitThisLap: false, nextCompound: null, forcedPit: null,
+        planRate: e.planRate ?? null,
         carDelta: carDelta(e.team.car, this.circuit) + (e.form?.car ?? 0),
         drvDelta: driverDelta(e.driver, this.circuit, false) + (e.form?.driver ?? 0),
         sigma: lapSigma(e.driver, this.circuit),
@@ -89,7 +90,8 @@ export class RaceEngine {
         car.strategy = { seq: car.compound, stops: [] };
       } else {
         const opts = preRaceOptions({
-          circuit: this.circuit, regs, rate: car.rate,
+          // Teams plan with their own practice estimate of degradation, not the truth.
+          circuit: this.circuit, regs, rate: car.planRate ? car.rate * car.planRate : car.rate,
           pitLoss: this.circuit.pitLoss + (car.team.pitStopMean - 2.4), totalLaps: this.totalLaps,
         });
         const chosen = this.options.strategies?.[car.id]
@@ -106,6 +108,8 @@ export class RaceEngine {
       this.standingStart = false;
     } else this.standingStart = true;
     this.order = this.running();
+    this.teamOrders = {};
+    if (this.options.record) this.recordSnapshot();
   }
 
   running() {
@@ -122,6 +126,11 @@ export class RaceEngine {
   command(driverId, cmd) {
     const car = this.cars.find((c) => c.id === driverId);
     if (!car || !car.controlled) return false;
+    if (cmd.teamOrder !== undefined) {
+      this.teamOrders[car.team.id] = cmd.teamOrder;
+      if (cmd.teamOrder) this.emit('team_orders', { car: car.id, message: cmd.teamOrder === 'hold' ? `${car.team.name}: hold positions` : `${car.team.name}: drivers to swap positions` });
+      delete cmd.teamOrder;
+    }
     Object.assign(car.cmd, cmd);
     if (cmd.planLap != null && car.plan.stops[0]) car.plan.stops[0].lap = cmd.planLap;
     return true;
@@ -183,9 +192,9 @@ export class RaceEngine {
         if (d.pit && (auto || d.reason === 'planned stop' || d.reason === 'tyres finished')) {
           car.pitThisLap = true; car.nextCompound = d.compound; car.pitReason = d.reason;
         } else if (d.pit) {
-          this.emit('engineer', { car: car.id, message: `Box recommended: ${d.reason}`, compound: d.compound, significant: true });
+          this.emit('engineer', { car: car.id, message: `${car.driver.name}: box for ${COMPOUNDS[d.compound]?.name ?? 'new tyres'}? (${d.reason})`, compound: d.compound, significant: true });
         }
-        for (const a of d.advice) if (rand(seed, P.AI, car.idx, lap, 99) < 0.25) this.emit('engineer', { car: car.id, message: a });
+        for (const a of d.advice) if (rand(seed, P.AI, car.idx, lap, 99) < 0.25) this.emit('engineer', { car: car.id, message: `${car.driver.name}: ${a}` });
         car.mode = car.cmd.mode ?? d.mode;
         if (car.cmd.pitThisLap) { car.pitThisLap = true; car.cmd.pitThisLap = false; car.pitReason = 'team call'; }
         if (car.pitThisLap && car.cmd.nextCompound) { car.nextCompound = car.cmd.nextCompound; car.cmd.nextCompound = null; }
@@ -466,6 +475,20 @@ export class RaceEngine {
         const ahead = resolved[idx - 1];
         const tc = tent.get(car);
         const ta = tent.get(ahead);
+        if (car.team.id === ahead.team.id && this.teamOrders[car.team.id] === 'swap' && tc < ta + 1.5) {
+          this.teamOrders[car.team.id] = null;
+          const refuse = rand(seed, P.HOLD, ahead.idx, lap, 5) < Math.max(0, (ahead.driver.aggression - 55) / 100);
+          if (refuse) {
+            this.emit('team_orders', { car: ahead.id, message: `${ahead.driver.name} ignores the team order!`, significant: true });
+          } else {
+            resolved[idx] = ahead; resolved[idx - 1] = car;
+            tent.set(car, Math.max(tc, ta) + 0.3);
+            tent.set(ahead, tent.get(car) + 0.7);
+            this.emit('team_orders', { car: ahead.id, message: `${ahead.driver.name} lets ${car.driver.name} through`, significant: true });
+            idx--;
+            continue;
+          }
+        }
         if (tc >= ta + 0.15) break;              // not close enough to interact
         if (tc >= ta) {                          // arrives just behind: follows
           tent.set(car, Math.max(tc, ta + 0.12));
@@ -533,12 +556,8 @@ export class RaceEngine {
     // Lapped cars lose a little yielding to blue flags.
   }
 
-  teamOrderHold(car, ahead, lap) {
-    const order = (car.controlled ? car.cmd.teamOrder : null) ?? null;
-    if (order === 'hold') return true;
-    if (order === 'swap') return false;
-    // AI: don't let teammates race when it risks both cars late on (simple, team-dependent)
-    return false;
+  teamOrderHold(car) {
+    return this.teamOrders[car.team.id] === 'hold';
   }
 
   collision(car, ahead, lap, incidents) {
@@ -645,17 +664,43 @@ export class RaceEngine {
     }
   }
 
-  recordSnapshot() {
+  /** Full timing-screen state after the current lap (serialisable, used by the UI). */
+  snapshot() {
     const r = this.running();
     const lead = r[0]?.t ?? 0;
-    this.snapshots.push({
-      lap: this.lap, neutral: this.neutral, wetness: +this.wetness.toFixed(3), trackTemp: +this.trackTemp.toFixed(1),
-      cars: r.map((x, i) => ({
-        id: x.id, pos: i + 1, t: +x.t.toFixed(3), gap: +(x.t - lead).toFixed(3),
-        interval: i ? +(x.t - r[i - 1].t).toFixed(3) : 0, lastLap: +x.lastLap.toFixed(3),
-        compound: x.compound, tyreAge: x.tyreAge, mode: x.mode, stops: x.stops,
-      })),
-    });
+    const leadLap = r[0]?.lastLap || this.circuit.baseLap;
+    const row = (x, i) => {
+      const gap = x.t - lead;
+      return {
+        id: x.id, teamId: x.team.id, pos: i + 1, t: +x.t.toFixed(3), gap: +gap.toFixed(3),
+        lapsDown: gap > leadLap ? Math.floor(gap / leadLap) : 0,
+        interval: i ? +(x.t - r[i - 1].t).toFixed(3) : 0, lastLap: +(x.lastLap || 0).toFixed(3),
+        bestLap: Number.isFinite(x.bestLap) ? +x.bestLap.toFixed(3) : null,
+        compound: x.compound, tyreAge: x.tyreAge, wear: +(x.wear / COMPOUNDS[x.compound].life).toFixed(3),
+        mode: x.mode, stops: x.stops, nextStop: x.plan.stops[0] ?? null, penalty: x.penalty,
+        damage: +x.damage.toFixed(2), status: 'running', controlled: x.controlled, grid: x.gridPos,
+        pitted: x.lastPitLap === this.lap,
+      };
+    };
+    const playerTeam = this.cars.find((c) => c.controlled)?.team;
+    return {
+      lap: this.lap, totalLaps: this.totalLaps, neutral: this.neutral, wetness: +this.wetness.toFixed(3),
+      rain: +(this.weather.rain[Math.min(this.lap + 1, this.weather.rain.length - 1)] ?? 0).toFixed(2),
+      trackTemp: +this.trackTemp.toFixed(1), finished: this.finished, ruleWaived: this.ruleWaived,
+      forecast: playerTeam ? forecast(this.weather, this.seed, playerTeam.expectation ?? 0, this.lap, 10) : null,
+      fastest: this.fastest, teamOrders: { ...this.teamOrders },
+      cars: [
+        ...r.map(row),
+        ...this.cars.filter((x) => x.status !== 'running').map((x) => ({
+          id: x.id, teamId: x.team.id, pos: null, status: 'dnf', reason: x.dnf, dnfLap: x.dnfLap,
+          t: (x.cum[x.dnfLap - 1] ?? 0) + this.circuit.baseLap * 0.5, controlled: x.controlled, compound: x.compound,
+        })),
+      ],
+    };
+  }
+
+  recordSnapshot() {
+    this.snapshots.push(this.snapshot());
   }
 
   finish() {
