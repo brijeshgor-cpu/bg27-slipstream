@@ -12,7 +12,17 @@ import { stakes, devBudget } from '../../career/ai.js';
 import { teamDrivers } from '../../career/world.js';
 import { researchOpen, BANK_VALUE } from '../../career/eras.js';
 
-const ui = { area: null, msg: null };
+const ui = { area: null, msg: null, focus: false };
+
+/** Open the 'Start a project' panel on an area (used by the practice read-out link). */
+export function openArea(area) { ui.area = area; ui.msg = null; ui.focus = true; }
+
+export function mount(root) {
+  if (!ui.focus) return;
+  ui.focus = false;
+  // After the app's own scroll reset: bring the chosen area's quotes into view.
+  requestAnimationFrame(() => root.querySelector(`[data-act="area"][data-arg="${ui.area}"]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+}
 const ATTR_LABEL = {
   downforce: 'Downforce', aero: 'Aero efficiency', topSpeed: 'Low drag', power: 'Power unit', mechGrip: 'Mechanical grip',
   braking: 'Braking', tyreMgmt: 'Tyre management', reliability: 'Reliability', cooling: 'Cooling', future: 'Next-year research',

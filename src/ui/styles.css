@@ -385,3 +385,6 @@ label.btn { cursor: pointer; }
 .slot-card .choice { padding-bottom: 14px; }
 .slot-card .slot-go { min-height: 32px; display: flex; align-items: center; margin-right: 90px; }
 .slot-card .slot-del { bottom: 14px; right: 14px; min-height: 32px; }
+.fix-link { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--line); font-size: 13px; line-height: 1.45; }
+.fix-link .btn { justify-self: start; }
+.choice[data-act="area"] { scroll-margin-top: calc(72px + env(safe-area-inset-top)); }

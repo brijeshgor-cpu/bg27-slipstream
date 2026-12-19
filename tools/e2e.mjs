@@ -40,6 +40,12 @@ if (!(await p.$('[data-coach]'))) errors.push('COACH no tip shown on the weekend
 await shot('04b-practice-learned');
 await p.click('[data-global="coachOff"] >> nth=0');
 if (await p.$('[data-coach]')) errors.push('COACH tips not hidden');
+// Practice read-out links the weak area to the matching Factory project.
+const fixArea = await p.getAttribute('[data-act="toFactory"]', 'data-arg');
+await p.click('[data-act="toFactory"]');
+await p.waitForSelector(`[data-act="area"][data-arg="${fixArea}"][aria-pressed="true"]`);
+await p.goto(`${BASE}/index.html#/weekend`);
+await p.waitForSelector('[data-act="runQ"]');
 // Live qualifying: watch a little, check the drop zone appears, then skip.
 await p.click('[data-act="runQ"]:not([data-instant])');
 await p.waitForSelector('.ql-board tr');

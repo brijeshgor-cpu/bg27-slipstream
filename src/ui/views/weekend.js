@@ -10,6 +10,7 @@ import { COMPOUNDS } from '../../sim/regulations.js';
 import { strategyReplay } from '../../sim/counterfactual.js';
 import * as live from '../live-race.js';
 import * as qlive from '../quali-live.js';
+import { openArea } from './factory.js';
 import { navigate, renderMain } from '../app.js';
 import { coach } from '../coach.js';
 
@@ -165,12 +166,28 @@ function learnedCard(s, nextName) {
     <ul class="plain-list">
       <li><b>Race pace:</b> ${ord(pp.raceRank)} of ${pp.n} teams, ${gap(pp.raceGap)}.</li>
       <li><b>One lap:</b> ${ord(pp.qRank)} of ${pp.n}, which points to a grid slot around <b>P${pp.gridFrom}–P${pp.gridTo}</b>.</li>
-      <li><b>The car:</b> ${esc(ins.balance.replace(/^Limited by/, 'losing most time in'))}. Set-up is still costing ~${ins.setupDeficit.toFixed(2)}s a lap.</li>
+      <li><b>The car:</b> ${esc(ins.balance.replace(/^Limited by/, 'losing most time in'))}. Set-up is still costing ~${ins.setupDeficit.toFixed(2)}s a lap: set-up work wins that back this weekend.</li>
       ${pp.n > 1 ? `<li><b>How sure:</b> rival pace is an estimate (±${ins.errLong.toFixed(2)}s). ${k.longRun < 0.5 ? 'More long runs will sharpen it.' : 'A fair picture.'}</li>` : ''}
     </ul>
+    ${fixLink(ins)}
     ${morePractice ? `<div class="suggest"><span><b>Suggested for ${nextName}:</b> ${esc(PROGRAMMES[prog].label)}, because ${why}.</span>
       ${ui.programme !== prog ? `<button class="btn small" data-act="prog" data-arg="${prog}">Use ${esc(PROGRAMMES[prog].label)}</button>` : '<span class="badge good">Selected</span>'}</div>` : ''}
   </section>`;
+}
+
+// Which Factory project addresses the weak area named in the read-out.
+const WEAK_FIX = {
+  'high-speed stability': ['aero', 'Aerodynamics', 'more downforce for fast corners'],
+  'slow-corner traction': ['chassis', 'Chassis & suspension', 'more mechanical grip'],
+  'braking stability': ['chassis', 'Chassis & suspension', 'better braking'],
+  'straight-line speed': ['power', 'Power unit', 'more straight-line speed'],
+};
+function fixLink(ins) {
+  const weak = ins.balance.replace(/^Limited by /, '');
+  const fix = WEAK_FIX[weak];
+  if (!fix) return '';
+  return `<div class="fix-link"><span><b>Long-term fix:</b> a ${fix[1]} project in the Factory (${fix[2]}). The weak area changes from track to track. If it keeps coming up, that's where to spend.</span>
+    <button class="btn small" data-act="toFactory" data-arg="${fix[0]}">Open ${fix[1]} in the Factory ›</button></div>`;
 }
 
 const KNOW_HELP = {
@@ -191,7 +208,7 @@ function practiceResults(s) {
     <section class="section stack">
       <h3>Engineering read-out after ${s.name}</h3>
       ${kbar('Set-up direction', k.setup, 'setup')}
-      <div class="muted" style="font-size:13px;margin-top:-6px">Still costing ~${ins.setupDeficit.toFixed(2)}s per lap · ${esc(ins.balance)}</div>
+      <div class="muted" style="font-size:13px;margin-top:-6px">Still costing ~${ins.setupDeficit.toFixed(2)}s per lap · ${esc(ins.balance)}. Long-term fix: see <b>What we learned</b> above.</div>
       ${kbar('Long-run data', k.longRun, 'longRun')}${kbar('Qualifying data', k.quali, 'quali')}${kbar('Tyre data', k.tyres, 'tyres')}
       <div class="grid stats">
         <div class="stat"><span class="v">${ins.trackTemp}°</span><span class="k">Track temp</span></div>
@@ -490,6 +507,7 @@ export const actions = {
   prog: (el) => { ui.programme = el.dataset.arg; },
   runFP: () => { runPractice(ws(), W(), C(), ui.programme); },
   skipFP: () => { skipPractice(ws(), W(), C(), ui.programme); },
+  toFactory: (el) => { openArea(el.dataset.arg); navigate('factory'); return false; },
   runQ: (el) => {
     runQualifying(ws(), W(), C(), el.dataset.arg);
     ui.qLive = el.dataset.instant ? null : { kind: el.dataset.arg, round: ws().round };
