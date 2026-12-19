@@ -37,8 +37,8 @@ export const FORMATS = {
 
 /** Field names per race kind, so GP and sprint share one code path. */
 export const KINDS = {
-  gp: { quali: 'quali', briefing: 'briefing', choices: 'choices', result: 'result', log: 'raceLog', brief: 'BRIEFING', live: 'RACE', post: 'POST', seen: 'qualiSeen', label: 'Grand Prix', qLabel: 'Qualifying' },
-  sprint: { quali: 'sq', briefing: 'sprintBriefing', choices: 'sprintChoices', result: 'sprintResult', log: 'sprintLog', brief: 'SBRIEF', live: 'SPRINT', post: 'SPOST', seen: 'sqSeen', label: 'Sprint', qLabel: 'Sprint Qualifying' },
+  gp: { quali: 'quali', briefing: 'briefing', choices: 'choices', result: 'result', log: 'raceLog', replay: 'raceReplay', brief: 'BRIEFING', live: 'RACE', post: 'POST', seen: 'qualiSeen', label: 'Grand Prix', qLabel: 'Qualifying' },
+  sprint: { quali: 'sq', briefing: 'sprintBriefing', choices: 'sprintChoices', result: 'sprintResult', log: 'sprintLog', replay: 'sprintReplay', brief: 'SBRIEF', live: 'SPRINT', post: 'SPOST', seen: 'sqSeen', label: 'Sprint', qLabel: 'Sprint Qualifying' },
 };
 
 export const practiceCount = (ws) => FORMATS[ws.format ?? 'standard'].practice;
@@ -214,10 +214,12 @@ export function runQualifying(ws, world, circuit, kind = 'gp') {
 }
 
 /** Store a finished race (or sprint) and move the weekend on. */
-export function finishRace(ws, kind, result, log) {
+export function finishRace(ws, kind, result, log, replay = null) {
   const K = KINDS[kind];
   ws[K.result] = result;
   ws[K.log] = log;
+  // What Strategy Replay needs to re-run this race exactly: the player's calls and settings.
+  ws[K.replay] = replay ?? { commands: [], autoEngineer: true };
   ws.live = null;
   ws.stage = K.post;
 }
@@ -288,7 +290,7 @@ export function autoComplete(ws, world, circuit, settings = {}) {
     const choices = {};
     for (const d of ws[K.briefing].drivers) choices[d.driverId] = d.options[ws[K.choices]?.[d.driverId] ?? d.recommended];
     const { result } = simulateRace(raceConfig(ws, world, circuit, choices, { ...settings, autoEngineer: true }, kind));
-    finishRace(ws, kind, result, null);
+    finishRace(ws, kind, result, null, { commands: [], autoEngineer: true });
   };
   skipPractice(ws, world, circuit);
   if (ws.format === 'sprint' && !ws.sprintResult) { run('sprint'); continueFrom(ws); }

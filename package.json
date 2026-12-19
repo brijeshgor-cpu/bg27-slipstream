@@ -1,7 +1,7 @@
 {
   "name": "slipstream",
   "version": "0.1.0",
-  "description": "SLIPSTREAM - motorsport management simulator (Phase 1: core simulation engine)",
+  "description": "SLIPSTREAM - motorsport management simulator",
   "type": "module",
   "private": true,
   "scripts": {
@@ -13,6 +13,7 @@
     "serve": "python3 -m http.server 8123",
     "build:sw": "node tools/build-sw.js",
     "validate:career": "node tools/validate-career.js",
-    "validate:career:quick": "node tools/validate-career.js --quick"
+    "validate:career:quick": "node tools/validate-career.js --quick",
+    "validate:replay": "node tools/replay-variance.js"
   }
 }

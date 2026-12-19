@@ -8,6 +8,7 @@ import { esc, teamDot } from '../components.js';
 import { applyTheme, render as renderApp, renderMain } from '../app.js';
 import { normaliseRecord } from '../../career/season.js';
 import { careerStats, records } from '../../career/stats.js';
+import { legacyScore } from '../../career/principal.js';
 
 const ui = { tab: 'standings', season: null, scope: 'season', by: 'driver', message: null };
 const TABS = [['standings', 'Standings'], ['calendar', 'Calendar'], ['stats', 'Stats'], ['history', 'History'], ['saves', 'Saves']];
@@ -85,6 +86,8 @@ function historyView() {
   const titlesBy = c.champions.reduce((m, x) => ({ ...m, [x.driver]: (m[x.driver] ?? 0) + 1 }), {});
   return `<div class="grid two">
     <section class="section stack"><h3 style="margin:0">Your career as principal</h3>
+      ${p ? (() => { const L = legacyScore(p); return `<div class="row between proj"><span><span class="muted" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Legacy</span><br><b style="font-size:22px">${L.score}</b> · ${esc(L.tier)}</span>
+        <span class="muted" style="font-size:12px;text-align:right">Beating targets ${L.parts.overachievement >= 0 ? '+' : ''}${L.parts.overachievement}<br>Titles +${L.parts.constructors + L.parts.drivers} · Seasons +${L.parts.seasons}${L.parts.scandals ? `<br>Scandals ${L.parts.scandals}` : ''}</span></div>`; })() : ''}
       ${p ? `<div class="grid stats">
         <div class="stat"><span class="v">${p.seasons}</span><span class="k">Seasons</span></div>
         <div class="stat"><span class="v">${p.titles}</span><span class="k">Drivers' titles</span></div>
@@ -95,6 +98,9 @@ function historyView() {
         ${[...p.history].reverse().slice(0, 30).map((x) => `<tr><td>${x.season}</td><td class="name">${teamDot(teamById(x.teamId))}${esc(tName(x.teamId))}</td><td class="r">P${x.target}</td>
           <td class="r ${x.pos <= x.target ? 'good' : ''}">P${x.pos}</td><td class="r num">${x.confidence}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted" style="margin:0">Your record appears here after your first season.</p>'}` : ''}
     </section>
+    ${(w.dilemmaLog ?? []).length ? `<section class="section stack"><h3 style="margin:0">Breaking points</h3>
+      ${[...w.dilemmaLog].reverse().slice(0, 8).map((x) => `<div class="row between" style="font-size:14px"><span>S${x.season} R${x.round} · ${esc(x.title ?? x.type)}</span><span class="muted">${esc(x.label ?? 'open')}${x.fallback ? ' (no decision)' : ''}</span></div>`).join('')}
+    </section>` : ''}
     <section class="section stack"><h3 style="margin:0">Regulation eras</h3>
       <p class="muted" style="margin:0">Era ${era?.n ?? 1} began in season ${era?.since ?? 1}. ${era ? (era.next === c.season + 1 ? `<b>New regulations arrive next season</b>: research is open in the Factory.` : `The next change is expected for season ${era.next}.`) : ''}</p>
       ${era?.history.length ? `<table class="table"><thead><tr><th>Era</th><th>Seasons</th><th>Constructors' champions</th></tr></thead><tbody>

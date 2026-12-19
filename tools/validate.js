@@ -42,7 +42,7 @@ const M = {
   scRaces: 0, vscRaces: 0, redRaces: 0, dnfs: [], mechDnfs: [], accDnfs: [], margins: [],
   lapped: [], wetRaces: 0, wetWeatherStops: [], invariants: 0, raceMs: [], raceMinutes: [],
   posByTeamCircuit: new Map(), h2h: new Map(), finishers: [], penalties: [], fastestGapToPole: [],
-  oneStopShare: [], races: 0,
+  oneStopShare: [], races: 0, weatherSync: [], unlapRaces: 0, scWithLapped: 0, blueLoss: [],
 };
 const teamOf = Object.fromEntries(world.drivers.map((d) => [d.id, d.teamId]));
 
@@ -78,7 +78,14 @@ for (let r = 0; r < N_RACES; r++) {
   if (!M.ovtByCircuit.has(circuit.id)) M.ovtByCircuit.set(circuit.id, []);
   M.ovtByCircuit.get(circuit.id).push(st.overtakes);
   const wet = st.maxWetness > 0.15 || wk.weather.events.length > 0 && st.weatherStops > 0;
-  if (wet) { M.wetRaces++; M.wetWeatherStops.push(st.weatherStops); }
+  if (wet) {
+    M.wetRaces++; M.wetWeatherStops.push(st.weatherStops);
+    // Synchronisation: share of weather stops made on the single busiest lap (±0).
+    if (st.weatherStopLaps.length >= 6) {
+      const by = st.weatherStopLaps.reduce((m, l) => ({ ...m, [l]: (m[l] ?? 0) + 1 }), {});
+      M.weatherSync.push(Math.max(...Object.values(by)) / st.weatherStopLaps.length);
+    }
+  }
   else {
     const s = mean(fin.map((x) => x.stops));
     M.stopsDry.push(s);
@@ -86,6 +93,9 @@ for (let r = 0; r < N_RACES; r++) {
     M.stopsByCircuit.get(circuit.id).push(s);
     M.oneStopShare.push(pct(fin.filter((x) => x.stops === 1).length, fin.length));
   }
+  if (st.unlapped > 0) M.unlapRaces++;
+  if (st.sc > 0 && race.stats.lapped + st.unlapped > 0) M.scWithLapped++;
+  if (race.stats.lapped > 0) M.blueLoss.push(st.blueFlagLoss / race.stats.lapped);
   if (st.sc > 0) M.scRaces++;
   if (st.vsc > 0) M.vscRaces++;
   if (st.redFlags > 0) M.redRaces++;
@@ -189,6 +199,9 @@ const C = [
   ['Race fastest lap vs pole (% slower)', median(M.fastestGapToPole), 1.0, 4.0, 'Race laps carry fuel & race modes'],
   ['Wet races (%)', pct(M.wetRaces, n) * 100, 5, 20, 'Calendar-weighted rain chance'],
   ['Weather-related stops per wet race', mean(M.wetWeatherStops), 5, 60, 'Teams must react to rain'],
+  ['Weather stops on the busiest lap (% of the race\'s weather stops, median)', median(M.weatherSync) * 100, 10, 40, 'Teams must not all react on the same lap'],
+  ['SC races with lapped cars where cars unlap (%)', pct(M.unlapRaces, M.scWithLapped) * 100, 30, 100, 'Lapped cars are waved past before restarts'],
+  ['Blue-flag time lost per lapped finisher (s)', median(M.blueLoss), 1, 30, 'Being lapped costs time'],
   ['Circuit-specific car swing, AUR vs VAL (positions)', swing, 0.8, 10, 'Low-drag car must gain at fast tracks'],
   ['Teammate race H2H, stronger driver share (mean)', mean(h2hShares.map((x) => x.share)), 0.52, 0.85, 'Better driver usually, not always, ahead'],
   ['Distinct winners per season (mean)', mean(S.distinctWinners), 3, 9, ''],

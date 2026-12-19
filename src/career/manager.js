@@ -18,6 +18,8 @@ import { staffPool, ROLES } from './staff.js';
 import { researchOpen, eraSeasonEnd } from './eras.js';
 import { ageWorld } from './ageing.js';
 import { boardsSeasonEnd, jobOffers, takeJob } from './principal.js';
+import { maybeDilemma, resolveDilemma, expireTemps, auditGreyArea } from './dilemmas.js';
+import { rand, P } from '../sim/rng.js';
 import { aiRound, aiOffseason, aiDriverMarket, aiPickSponsors, staffAccepts } from './ai.js';
 
 const regsOf = () => defaultRegulations();
@@ -162,7 +164,13 @@ export function afterRound(cw, record, ctx) {
     if (t.id === ctx.playerTeamId && !ctx.autoPlayer) continue;
     aiRound(cw, t, { ...ctx, regs, startProject, startUpgrade });
   }
+  expireTemps(cw, ctx);
+  maybeDilemma(cw, ctx, record);
+  // A player team on autopilot answers at once (a seeded choice), so headless runs exercise them.
+  if (cw.dilemma && ctx.autoPlayer) resolveDilemma(cw, Math.floor(rand(cw.seed, P.DILEMMA, ctx.season, ctx.round, 2) * cw.dilemma.options.length), ctx);
 }
+
+export { resolveDilemma };
 
 // ---------------------------------------------------------------------------- season end
 
@@ -175,6 +183,8 @@ export function endSeason(cw, season, teamOrder, teamPoints = {}, { championTeam
   const capM = cap(regs);
   const renewals = {};
   const breaches = {};
+  if (cw.dilemma) resolveDilemma(cw, cw.dilemma.options.length - 1, { season, round: 24 }, true);
+  for (const t of cw.teams) t.temp = [];
   for (const t of cw.teams) {
     const pos = teamOrder.indexOf(t.id) + 1;
     t.lastPos = pos;
@@ -183,6 +193,7 @@ export function endSeason(cw, season, teamOrder, teamPoints = {}, { championTeam
     // Cost cap: a breach is fined (2x the overspend) and costs 10% of next year's aero testing.
     const over = t.ledger.capSpend - capM;
     t.aeroPenalty = 1;
+    if (auditGreyArea(cw, t, season)) { breaches[t.id] = true; if (cw.principal?.teamId === t.id) cw.principal.scandals = (cw.principal.scandals ?? 0) + 1; }
     if (over > 0.05) {
       spend(t, 'fines', r1(over * 2), false);
       t.aeroPenalty = 0.9;

@@ -112,4 +112,5 @@ export const P = Object.freeze({
   AGE: 35,
   ERA: 36,
   BOARD: 37,
+  DILEMMA: 38,
 });

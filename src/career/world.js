@@ -86,12 +86,21 @@ export function worldView(cw) {
     const facAvg = (t.facilities.windTunnel + t.facilities.simulator + t.facilities.factory) / 3;
     return {
       id: t.id, name: t.name, short: t.short, color: t.color, tier: t.tier, philosophy: t.philosophy,
-      car: t.car, pitCrew: t.pitCrew, strategy: { competence: Math.round(fx.competence), aggression: t.aggression },
+      car: tempCar(t), pitCrew: t.pitCrew, strategy: { competence: Math.round(fx.competence), aggression: t.aggression },
       facilities: Math.round(58 + 8 * facAvg), reputation: Math.round(t.reputation), expectation: t.expectation,
-      budget: Math.round(t.cash), ops: { learn: fx.learn, setup: fx.setup },
+      budget: Math.round(t.cash), ops: { learn: fx.learn * tempMul(t, 'learn'), setup: fx.setup * tempMul(t, 'setup') },
     };
   });
   return { teams, drivers: cw.drivers, circuits: CIRCUITS, regs, calendar: DEFAULT_CALENDAR };
+}
+
+// Temporary effects from decisions (e.g. an engine turned up for three races).
+const tempMul = (t, k) => (t.temp ?? []).reduce((m, e) => m * (e[k] ?? 1), 1);
+function tempCar(t) {
+  if (!t.temp?.length) return t.car;
+  const car = { ...t.car };
+  for (const e of t.temp) for (const [k, v] of Object.entries(e.car ?? {})) car[k] = Math.max(40, Math.min(99.5, car[k] + v));
+  return car;
 }
 
 export const teamState = (cw, id) => cw.teams.find((t) => t.id === id);

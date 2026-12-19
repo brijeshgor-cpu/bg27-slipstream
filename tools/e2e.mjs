@@ -78,6 +78,13 @@ for (let r = 2; r <= 4; r++) {
   await p.goto(`${BASE}/index.html#/weekend`);
   await p.click('[data-act="simAll"]');
   await p.waitForSelector('[data-act="next"]');
+  if (r === 2) {
+    // Phase 6: Strategy Replay on the post-race screen.
+    await p.click('[data-act="replay"] >> nth=0');
+    await p.waitForSelector('text=What happened');
+    await p.locator('#replay').scrollIntoViewIfNeeded();
+    await shot('28-strategy-replay');
+  }
   await p.click('[data-act="next"] >> nth=0');
   await p.waitForSelector(`text=Round ${r + 1}`);
 }
@@ -138,7 +145,13 @@ for (const tab of ['drivers', 'staff', 'money', 'partners']) {
   await shot(`23-team-${tab}`);
 }
 // Simulate to the end of the season and through the off-season.
+let dilemmaShot = false;
 for (let guard = 0; guard < 30; guard++) {
+  await p.goto(`${BASE}/index.html#/home`);
+  if (await p.$('[data-act="decide"]')) {
+    if (!dilemmaShot) { await shot('29-dilemma'); dilemmaShot = true; }
+    await p.click('[data-act="decide"] >> nth=0');
+  }
   await p.goto(`${BASE}/index.html#/weekend`);
   if (await p.$('text=Off-season')) break;
   await p.click('[data-act="simAll"]');

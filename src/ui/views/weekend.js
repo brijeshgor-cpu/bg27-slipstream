@@ -7,6 +7,7 @@ import {
   raceBriefing, raceConfig, finishRace, continueFrom, autoComplete, insights,
 } from '../../sim/weekend-session.js';
 import { COMPOUNDS } from '../../sim/regulations.js';
+import { strategyReplay } from '../../sim/counterfactual.js';
 import * as live from '../live-race.js';
 import { navigate, renderMain } from '../app.js';
 
@@ -77,7 +78,8 @@ export function mount(root) {
     circuit: C(), world: W(), playerTeamId: myTeam(), settings: state.settings, resume, kind,
     onProgress: (p) => { const cur = ws(); if (cur.live?.kind === kind) { Object.assign(cur.live, p); save(); } },
     onFinish: (result, log) => {
-      finishRace(ws(), kind, result, log);
+      const cur = ws();
+      finishRace(cur, kind, result, log, { commands: (cur.live?.commands ?? []).slice(), autoEngineer });
       save();
       renderMain();
     },
@@ -306,13 +308,69 @@ function postView(kind) {
       <td class="r">${r.stops}</td><td class="r">${r.points || ''}</td></tr>`).join('')}
     </tbody></table></div>
   </section>
+  ${replayCard(kind)}
   ${keyEvents.length ? `<section class="section"><h3>Key moments</h3><div class="feed" style="max-height:none">${keyEvents.map((e) => `<div class="ev"><span class="l">L${e.lap}</span><span class="m">${esc(e.message)}</span></div>`).join('')}</div></section>` : ''}
   <section class="section"><div class="row between"><span class="muted">Overtakes ${res.stats.overtakes} · Safety cars ${res.stats.sc} · VSC ${res.stats.vsc} · Pit stops ${res.stats.pitStops}</span>
     <button class="btn primary" data-act="${nextAct}">${nextLabel}</button></div></section>`;
 }
 
+// ------------------------------------------------------------------ Strategy Replay
+const optName = (o) => `${o.stops.length}-stop · ${o.seq.split('').map((x) => COMPOUNDS[x].name).join(' → ')}`;
+const posStr = (r) => (r.pos ? `P${r.pos}` : 'DNF');
+
+function replayCard(kind) {
+  const w = ws();
+  const K = KINDS[kind];
+  const b = w[K.briefing];
+  if (!b || !w[K.replay]) return '';
+  const rp = ui.replay?.key === `${w.round}-${kind}` ? ui.replay : null;
+  const out = rp?.out;
+  return `<section class="section stack" id="replay">
+    <h3 style="margin:0">Strategy Replay</h3>
+    <p class="muted" style="margin:0;font-size:13px">Re-run this race on the same seed with a different plan. Everyone else's luck is identical, so the difference is your decision. Then the two plans are compared over 12 alternative races to separate the call from this race's luck.</p>
+    ${b.drivers.map((d) => {
+      const sel = w[K.choices]?.[d.driverId] ?? d.recommended;
+      return `<div class="stack" style="gap:6px"><b>${esc(driverById(d.driverId).name)}</b> <span class="muted" style="font-size:13px">raced: ${esc(optName(d.options[sel]))}</span>
+        <div class="row" style="flex-wrap:wrap;gap:6px">${d.options.map((o, i) => (i === sel ? '' : `<button class="btn small ${rp && rp.driverId === d.driverId && rp.idx === i ? 'primary' : ''}" data-act="replay" data-kind="${kind}" data-driver="${d.driverId}" data-arg="${i}">${esc(optName(o))}</button>`)).join('')}</div></div>`;
+    }).join('')}
+    ${out ? `<div class="proj stack">
+      <div class="row between"><b>${esc(driverById(rp.driverId).name)}: ${esc(optName(b.drivers.find((x) => x.driverId === rp.driverId).options[rp.idx]))}</b></div>
+      <div class="grid stats">
+        <div class="stat"><span class="v">${posStr(out.actual)}</span><span class="k">What happened</span></div>
+        <div class="stat"><span class="v ${out.alternative.pos && (!out.actual.pos || out.alternative.pos < out.actual.pos) ? 'good' : out.alternative.pos === out.actual.pos ? '' : 'bad'}">${posStr(out.alternative)}</span><span class="k">With this plan${out.timeDelta != null ? ` (${out.timeDelta >= 0 ? '+' : '−'}${Math.abs(out.timeDelta).toFixed(1)}s)` : ''}</span></div>
+      </div>
+      ${out.alternative.stints ? stintTimeline(out.alternative.stints, kindLaps(w, W(), C(), kind)) : ''}
+      <p class="muted" style="margin:0;font-size:13px">${out.fieldChanged ? `${out.fieldChanged} other car${out.fieldChanged > 1 ? 's' : ''} finish in a different place (traffic and battles change).` : 'The rest of the field finishes in the same order.'}
+        Over ${out.luck.samples} alternative races: raced plan average P${out.luck.chosenAvg.toFixed(1)}, this plan P${out.luck.alternativeAvg.toFixed(1)}; this plan finishes ahead in ${out.luck.alternativeBetter} and level in ${out.luck.same}.
+        <b>${verdict(out)}</b></p>
+      ${out.exact ? '' : '<p class="muted warn" style="margin:0;font-size:12px">The team has changed since this race (staff or set-up), so the re-run of the original is approximate.</p>'}
+    </div>` : ''}
+  </section>`;
+}
+
+function verdict(out) {
+  const thisRace = out.alternative.pos && (!out.actual.pos || out.alternative.pos < out.actual.pos) ? 1 : out.alternative.pos === out.actual.pos ? 0 : -1;
+  const general = out.luck.alternativeAvg < out.luck.chosenAvg - 0.3 ? 1 : out.luck.alternativeAvg > out.luck.chosenAvg + 0.3 ? -1 : 0;
+  if (thisRace > 0 && general > 0) return 'The other plan was the better call.';
+  if (thisRace > 0 && general <= 0) return 'It would have worked this time, but your plan was sound: this race\'s events favoured the alternative.';
+  if (thisRace < 0 && general > 0) return 'Your plan was right on the day, though the alternative is usually stronger.';
+  if (thisRace < 0) return 'Your plan was the better call.';
+  return 'Little to choose between the two.';
+}
+
 // ------------------------------------------------------------------ Actions
 export const actions = {
+  replay: (el) => {
+    const w = ws();
+    const kind = el.dataset.kind;
+    const K = KINDS[kind];
+    const d = w[K.briefing].drivers.find((x) => x.driverId === el.dataset.driver);
+    const idx = Number(el.dataset.arg);
+    const meta = w[K.replay];
+    const cfg = raceConfig(w, W(), C(), chosenOptions(kind), { autoEngineer: meta.autoEngineer }, kind);
+    const out = strategyReplay({ cfg, commands: meta.commands, driverId: d.driverId, alternative: d.options[idx], samples: 12, stored: w[K.result] });
+    ui.replay = { key: `${w.round}-${kind}`, driverId: d.driverId, idx, out };
+  },
   prog: (el) => { ui.programme = el.dataset.arg; },
   runFP: () => { runPractice(ws(), W(), C(), ui.programme); },
   skipFP: () => { skipPractice(ws(), W(), C(), ui.programme); },

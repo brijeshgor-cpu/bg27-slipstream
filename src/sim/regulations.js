@@ -40,6 +40,8 @@ export function defaultRegulations() {
       ],
     },
     safetyCar: true,
+    // Lapped cars are waved past the safety car before the restart and rejoin at the back.
+    lappedCarsMayUnlap: true,
     virtualSafetyCar: true,
     redFlags: true,
     freeTyreChangeUnderRedFlag: true,

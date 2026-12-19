@@ -2,7 +2,7 @@
 
 *Every decision. Every tenth. Every race.*
 
-An installable, offline web app (no build step, no dependencies). Phases 1–5 are complete: simulation engine, race weekend experience, career persistence (save slots, export/import, mid-race resume, sprint weekends, statistics), team management (development projects, facilities, staff, finances and cost cap, sponsors, driver contracts, morale) and the full career (driver ageing and retirement, juniors, regulation eras, board confidence, dismissal and job offers, history, bounded save size).
+An installable, offline web app (no build step, no dependencies). All six phases are complete: simulation engine, race weekend experience, career persistence (save slots, export/import, mid-race resume, sprint weekends, statistics), team management (development projects, facilities, staff, finances and cost cap, sponsors, driver contracts, morale) and the full career (driver ageing and retirement, juniors, regulation eras, board confidence, dismissal and job offers, history, bounded save size) and refinement (Strategy Replay counterfactuals, Breaking Point dilemmas, legacy score, race-engine fixes).
 
 Play on iPhone: https://brijeshgor-cpu.github.io/bg27-slipstream/ (once GitHub Pages is enabled), then Share → Add to Home Screen.
 

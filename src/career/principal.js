@@ -46,7 +46,7 @@ export function boardsSeasonEnd(cw, season, teamOrder, { championTeam, breaches 
       p.reputation = clamp(p.reputation + clamp((t.expectation - pos) * 2.5, -10, 10) + (input.champion ? 8 : 0) + (pos === 1 ? 4 : 0), 0, 100);
       p.seasons += 1; p.seasonsAtTeam += 1;
       if (input.champion) p.titles += 1;
-      p.history.push({ season, teamId: t.id, target: t.expectation, pos, confidence: Math.round(p.confidence), reputation: Math.round(p.reputation) });
+      p.history.push({ season, teamId: t.id, target: t.expectation, pos, confidence: Math.round(p.confidence), reputation: Math.round(p.reputation), title: input.champion ? 1 : 0 });
       if (p.history.length > 300) p.history.shift();
       if (p.confidence < DISMISS_BELOW) {
         p.dismissed = true;
@@ -108,3 +108,26 @@ export function takeJob(cw, teamId, season) {
   p.teamId = to.id; p.confidence = 65; p.seasonsAtTeam = 0; p.dismissed = false; p.offers = [];
   return to.id;
 }
+
+/**
+ * Legacy: what your career amounts to. Beating targets counts more than finishing high with a
+ * car that should; titles count most; scandals cost. Same history, same score.
+ */
+export function legacyScore(p) {
+  if (!p) return { score: 0, tier: LEGACY_TIERS[0].label, parts: {} };
+  const parts = { seasons: 0, overachievement: 0, constructors: 0, drivers: 0, scandals: 0 };
+  for (const h of p.history) {
+    parts.seasons += 5;
+    parts.overachievement += 8 * (h.target - h.pos);
+    if (h.pos === 1) parts.constructors += 60;
+    if (h.title) parts.drivers += 80;
+  }
+  parts.scandals = -25 * (p.scandals ?? 0);
+  const score = Math.round(Object.values(parts).reduce((a, b) => a + b, 0));
+  const tier = [...LEGACY_TIERS].reverse().find((x) => score >= x.min).label;
+  return { score, tier, parts };
+}
+export const LEGACY_TIERS = [
+  { min: -Infinity, label: 'Unproven' }, { min: 100, label: 'Respected' }, { min: 300, label: 'Race winner' },
+  { min: 600, label: 'Champion maker' }, { min: 1000, label: 'Legend of the paddock' },
+];

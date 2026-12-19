@@ -8,7 +8,7 @@ import { deriveSeed } from '../sim/rng.js';
 import { buildRoundRecord } from '../career/season.js';
 import { standings as computeStandings, champions as computeChampions } from '../career/stats.js';
 import { createCareerWorld, worldView } from '../career/world.js';
-import { startSeason, afterRound, endSeason, finaliseOffseason, acceptJob } from '../career/manager.js';
+import { startSeason, afterRound, endSeason, finaliseOffseason, acceptJob, resolveDilemma } from '../career/manager.js';
 import { compactCareer } from '../career/archive.js';
 import {
   idbAdapter, memoryAdapter, migrateCareer, exportCareer, importCareer, summarise, SLOTS,
@@ -226,6 +226,13 @@ export function beginSeason() {
 export function standings(season = state.career.season) {
   const w = getWorld();
   return computeStandings(state.career.results, season, w.drivers, w.teams, state.career.archive);
+}
+
+/** Answer the open Breaking Point dilemma. */
+export function decideDilemma(choice) {
+  const r = resolveDilemma(state.career.world, choice, careerCtx());
+  if (r.ok) { touchWorld(); save(); }
+  return r;
 }
 
 /** Take a job offer at another team (off-season only). The career follows the principal. */

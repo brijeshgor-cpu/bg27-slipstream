@@ -15,6 +15,8 @@ export const K = Object.freeze({
   lap1Extra: 2.2,
   raceTrim: 1.3,            // race engine modes / tyre temps vs qualifying trim (s per 90s lap)
   scFactor: 1.42,
+  raceFormSd: 0.2,  // s/lap, race-only pace deviation from qualifying form
+  scCrashMul: 0.7,  // P(SC | crash) = circuit scBias x this
   vscFactor: 1.33,
   catchUpFactor: 1.12,
 });

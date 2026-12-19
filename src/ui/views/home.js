@@ -1,4 +1,4 @@
-import { state, playerTeam, currentCircuit, standings, teamById, driverById, calendar, getWorld, beginSeason, takeJobOffer } from '../store.js';
+import { state, playerTeam, currentCircuit, standings, teamById, driverById, calendar, getWorld, beginSeason, takeJobOffer, decideDilemma } from '../store.js';
 import { researchOpen } from '../../career/eras.js';
 import { DISMISS_BELOW } from '../../career/principal.js';
 import { esc, circuitSvg, teamDot, ICONS, money, meter } from '../components.js';
@@ -49,6 +49,18 @@ function jobsCard(c) {
     ${p.dismissed ? '<div class="notice bad">You have been dismissed. You must take one of these offers before the season starts (the first is taken if you do not choose).</div>' : '<p class="muted" style="margin:0">Other boards want you. Moving takes you, not your car: you inherit their team, money and drivers.</p>'}
     ${p.offers.map((o) => `<div class="proj row between"><span>${teamDot(teamById(o.teamId))}<b>${esc(o.name)}</b> <span class="muted">· finished P${o.lastPos} · ${money(o.cash)} cash</span></span>
       <button class="btn small ${p.dismissed ? 'primary' : ''}" data-act="job" data-arg="${o.teamId}">Accept</button></div>`).join('')}
+  </section>`;
+}
+
+function dilemmaCard(c) {
+  const dl = c.world.dilemma;
+  if (!dl) return '';
+  return `<section class="section stack" style="border-color:var(--accent)">
+    <div class="eyebrow">Breaking point</div>
+    <h2 style="margin:0">${esc(dl.title)}</h2>
+    <p style="margin:0">${esc(dl.text)}</p>
+    ${dl.options.map((o, i) => `<button class="choice" data-act="decide" data-arg="${i}"><span class="t">${esc(o.label)}</span><span class="d">${esc(o.detail)}</span></button>`).join('')}
+    <p class="muted" style="font-size:12px;margin:0">Undecided by the end of the next race: "${esc(dl.options.at(-1).label)}" applies.</p>
   </section>`;
 }
 
@@ -121,6 +133,8 @@ export function render() {
     <div><div class="eyebrow">Season ${c.season} · Round ${c.round} of ${calendar().length}</div>
       <h1>${esc(circuit.name)}${ws.format === 'sprint' ? ' <span class="badge red" style="vertical-align:6px">Sprint</span>' : ''}</h1><p class="muted" style="margin:0">${esc(circuit.location)} · ${esc(circuit.archetype)}</p></div>
 
+    ${(() => { const m = hm.message; hm.message = null; return m ? `<div class="notice ${m.bad ? 'bad' : ''}" role="status">${esc(m.text)}</div>` : ''; })()}
+    ${dilemmaCard(c)}
     ${newSeason ? `<div class="notice"><b>Season ${newSeason.season} champions:</b> ${esc(driverById(newSeason.driver).name)} (${newSeason.driverPts} pts) and ${esc(teamById(newSeason.team).name)} (${newSeason.teamPts} pts). <a href="#/career">See the season review</a></div>` : ''}
     <div class="grid two">
       <section class="section stack">
@@ -173,6 +187,7 @@ function management(c, t) {
     </div>
     <div><div class="row between" style="font-size:13px"><span class="muted">Cost cap</span><span class="num">${money(ts.ledger.capSpend)} of ${money(capM)}</span></div>${meter(ts.ledger.capSpend, capM, { label: 'Cost cap' })}</div>
     ${boardCard(c, ts, { compact: true })}
+    ${(ts.temp ?? []).map((e) => `<div class="notice">${esc(e.label)} (until after race ${e.until.round}).</div>`).join('')}
     ${researchOpen(c.world, c.season) ? `<div class="notice">New regulations arrive next season. Research for the new car is open in the Factory${ts.eraBank ? ` (banked so far: ${ts.eraBank.toFixed(1)})` : ''}.</div>` : ''}
     ${!ts.projects.length ? '<div class="notice">No development running. Start a project in the Factory.</div>' : ''}
     ${low.map((d) => `<div class="notice bad">${esc(d.name)} is unhappy (morale ${Math.round(d.morale)}).</div>`).join('')}
@@ -180,6 +195,14 @@ function management(c, t) {
 }
 
 export const actions = {
+  decide: (el) => {
+    const title = state.career.world.dilemma?.title;
+    const r = decideDilemma(Number(el.dataset.arg));
+    if (!r.ok) hm.message = { text: r.reason, bad: true };
+    else hm.message = { text: `${title}: decision made.` };
+    renderApp();
+    return false;
+  },
   job: (el) => {
     const p = state.career.world.principal;
     const o = p.offers.find((x) => x.teamId === el.dataset.arg);

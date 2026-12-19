@@ -50,7 +50,7 @@ export class RaceEngine {
     this.stats = {
       overtakes: 0, lap1Gains: 0, passAttempts: 0, sc: 0, vsc: 0, redFlags: 0, pitStops: 0,
       collisions: 0, mistakes: 0, spins: 0, crashes: 0, mech: 0, punctures: 0, penalties: 0,
-      weatherStops: 0, scLaps: 0, vscLaps: 0, invariantViolations: 0, maxWetness: this.wetness, orders: [],
+      weatherStops: 0, weatherStopLaps: [], unlapped: 0, blueFlagLoss: 0, scLaps: 0, vscLaps: 0, invariantViolations: 0, maxWetness: this.wetness, orders: [],
     };
     this.pendingIncidents = [];
 
@@ -68,7 +68,9 @@ export class RaceEngine {
         cmd: {}, pitThisLap: false, nextCompound: null, forcedPit: null,
         planRate: e.planRate ?? null,
         carDelta: carDelta(e.team.car, this.circuit) + (e.form?.car ?? 0),
-        drvDelta: driverDelta(e.driver, this.circuit, false) + (e.form?.driver ?? 0),
+        // Race-day form: set-ups trade one-lap pace against long-run pace, so race pace does not
+        // simply mirror qualifying (seeded per car and race).
+        drvDelta: driverDelta(e.driver, this.circuit, false) + (e.form?.driver ?? 0) + gauss(cfg.seed, P.LAP_NOISE, idx, 9999) * K.raceFormSd,
         sigma: lapSigma(e.driver, this.circuit),
         stints: [], positions: [],
       };
@@ -236,6 +238,12 @@ export class RaceEngine {
       }
       car.expLap = exp;
       let lt = exp + gauss(seed, P.LAP_NOISE, car.idx, lap) * car.sigma * (1 + this.wetness * 0.8);
+      if (!neutral && car.lapped) {
+        // Blue flags: a lapped car loses time letting the leaders through.
+        const loss = (0.15 + rand(seed, P.HOLD, car.idx, lap, 7) * 0.4) * (1.3 - car.driver.awareness / 250);
+        lt += loss;
+        this.stats.blueFlagLoss += loss;
+      }
       if (lap === 1 && this.standingStart) {
         // Launch: reaction + traction. Occasional poor start.
         lt += gauss(seed, P.START, car.idx, 1) * 0.35 * (1.2 - car.driver.consistency / 200);
@@ -342,6 +350,7 @@ export class RaceEngine {
       if (this.neutralLaps <= 0 && this.neutral === neutral) {
         if (this.wetness > 0.88 && neutral === 'SC') this.neutralLaps = 1;
         else {
+          if (neutral === 'SC') this.unlapUnderSC(lap);
           this.emit(neutral === 'SC' ? 'safety_car_in' : 'vsc_end', { message: neutral === 'SC' ? 'Safety car in this lap' : 'VSC ending' });
           this.neutral = null;
           this.restartLap = lap + 1;
@@ -421,7 +430,7 @@ export class RaceEngine {
     car.stints[car.stints.length - 1].to = lap;
     car.stints.push({ compound: to, from: lap, to: null });
     this.stats.pitStops++;
-    if (car.pitReason === 'weather') this.stats.weatherStops++;
+    if (car.pitReason === 'weather') { this.stats.weatherStops++; this.stats.weatherStopLaps.push(lap); }
     this.emit('pit', { car: car.id, message: `${car.driver.name} pits: ${COMPOUNDS[from].name} → ${COMPOUNDS[to].name}${car.pitReason ? ` (${car.pitReason})` : ''}`, stationary: +stationary.toFixed(2), minor: !car.controlled });
     replan(car, this, lap);
     return c.pitLoss * lossFactor + (stationary - 2.4);
@@ -434,7 +443,8 @@ export class RaceEngine {
     let prev = null;
     const chainT = new Map();
     for (const car of live) {
-      const tt = prev === null ? car.t + scLap : Math.max(car.t + catchLap, prev + 0.8);
+      // Lapped cars circulate in the queue a lap down (they keep their gap until waved past).
+      const tt = prev === null ? car.t + scLap : Math.max(car.t + (car.lapped ? scLap : catchLap), prev + 0.8);
       chainT.set(car, tt);
       prev = tt;
     }
@@ -443,6 +453,24 @@ export class RaceEngine {
       if (car.pitThisLap) car.t += this.pitStop(car, lap, 0.5);
     }
     this.mergeOrder(live, 0.3);
+  }
+
+  /** Before the restart lapped cars overtake the safety car and rejoin at the back of the queue. */
+  unlapUnderSC(lap) {
+    if (!this.regs.lappedCarsMayUnlap || lap >= this.totalLaps - 1) return;
+    const r = this.running();
+    const lapped = r.filter((x) => x.lapped);
+    if (!lapped.length) return;
+    let tail = r.filter((x) => !x.lapped).at(-1)?.t ?? r[0].t;
+    for (const car of lapped) {
+      tail = Math.max(tail + 0.8, car.cum[lap - 1] ?? 0);
+      if (tail >= car.t) continue; // cannot gain anything
+      car.t = tail;
+      car.cum[lap] = tail;
+      car.lapped = false;
+      this.stats.unlapped++;
+    }
+    this.emit('race_control', { message: `Lapped cars may now overtake the safety car`, minor: true });
   }
 
   resolveVSC(live, lap) {
@@ -620,7 +648,7 @@ export class RaceEngine {
       const pRed = 0.025 + (c.street ? 0.035 : 0) + (this.wetness > 0.6 ? 0.2 : 0) + (crash.multi ? 0.1 : 0) + (lap === 1 ? 0.06 : 0);
       if (r2 < pRed) { this.redFlag(lap, crash.car); return; }
     }
-    let pSC = crash ? Math.min(0.9, c.scBias * 1.1) : stopped ? c.scBias * 0.25 : 0.25;
+    let pSC = crash ? Math.min(0.9, c.scBias * K.scCrashMul) : stopped ? c.scBias * 0.25 : 0.15;
     let pVSC = crash ? 0.55 : stopped ? 0.45 : 0.4;
     if (lap === 1 && crash) pSC = Math.min(0.95, pSC + 0.2);
     const who = (crash ?? stopped)?.car?.driver?.name;

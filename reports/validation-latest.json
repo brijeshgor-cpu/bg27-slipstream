@@ -45,7 +45,7 @@
     },
     {
       "name": "Pole sitter wins (%)",
-      "value": 51.95833333333333,
+      "value": 44.333333333333336,
       "lo": 35,
       "hi": 60,
       "pass": true,
@@ -53,7 +53,7 @@
     },
     {
       "name": "Winner from front row (%)",
-      "value": 76.95833333333333,
+      "value": 68.70833333333334,
       "lo": 55,
       "hi": 85,
       "pass": true,
@@ -61,7 +61,7 @@
     },
     {
       "name": "Winner from top 3 (%)",
-      "value": 87.125,
+      "value": 80.5,
       "lo": 70,
       "hi": 93,
       "pass": true,
@@ -69,7 +69,7 @@
     },
     {
       "name": "Winner from outside top 10 (%)",
-      "value": 1.125,
+      "value": 2.0416666666666665,
       "lo": 0,
       "hi": 3,
       "pass": true,
@@ -77,7 +77,7 @@
     },
     {
       "name": "Grid vs finish Spearman (finishers)",
-      "value": 0.8712590299277606,
+      "value": 0.8298245614035088,
       "lo": 0.55,
       "hi": 0.88,
       "pass": true,
@@ -85,7 +85,7 @@
     },
     {
       "name": "On-track overtakes per race (excl. lap 1)",
-      "value": 42.319583333333334,
+      "value": 45.57666666666667,
       "lo": 15,
       "hi": 55,
       "pass": true,
@@ -93,7 +93,7 @@
     },
     {
       "name": "Overtakes vs circuit difficulty (Pearson)",
-      "value": -0.9519318789084188,
+      "value": -0.9527453488843506,
       "lo": -1,
       "hi": -0.6,
       "pass": true,
@@ -101,7 +101,7 @@
     },
     {
       "name": "Easiest/hardest circuit overtake ratio",
-      "value": 9.861042183622828,
+      "value": 7.120997449702465,
       "lo": 3,
       "hi": 100,
       "pass": true,
@@ -109,7 +109,7 @@
     },
     {
       "name": "Pit stops per finisher (dry races)",
-      "value": 1.5769735439549188,
+      "value": 1.555261853963654,
       "lo": 1.1,
       "hi": 2.1,
       "pass": true,
@@ -117,7 +117,7 @@
     },
     {
       "name": "Stops vs race tyre-wear load (Pearson)",
-      "value": 0.5286722896841088,
+      "value": 0.5497007639499053,
       "lo": 0.45,
       "hi": 1,
       "pass": true,
@@ -125,7 +125,7 @@
     },
     {
       "name": "Races with ≥1 safety car (%)",
-      "value": 58.916666666666664,
+      "value": 49.875,
       "lo": 30,
       "hi": 60,
       "pass": true,
@@ -133,7 +133,7 @@
     },
     {
       "name": "Races with ≥1 VSC (%)",
-      "value": 32.54166666666667,
+      "value": 42.041666666666664,
       "lo": 15,
       "hi": 45,
       "pass": true,
@@ -141,7 +141,7 @@
     },
     {
       "name": "Races with a red flag (%)",
-      "value": 7.041666666666667,
+      "value": 7.166666666666667,
       "lo": 2,
       "hi": 12,
       "pass": true,
@@ -149,7 +149,7 @@
     },
     {
       "name": "Retirements per race",
-      "value": 1.8470833333333334,
+      "value": 1.8995833333333334,
       "lo": 1.2,
       "hi": 3.5,
       "pass": true,
@@ -157,7 +157,7 @@
     },
     {
       "name": "Mechanical retirements per race",
-      "value": 0.53125,
+      "value": 0.53,
       "lo": 0.3,
       "hi": 1.4,
       "pass": true,
@@ -165,7 +165,7 @@
     },
     {
       "name": "Winning margin, median (s)",
-      "value": 4.463226765772561,
+      "value": 6.195837214994754,
       "lo": 2,
       "hi": 12,
       "pass": true,
@@ -173,7 +173,7 @@
     },
     {
       "name": "Lapped finishers per race",
-      "value": 1.9145833333333333,
+      "value": 3,
       "lo": 1,
       "hi": 10,
       "pass": true,
@@ -181,7 +181,7 @@
     },
     {
       "name": "Race duration, mean (min)",
-      "value": 92.76171671183944,
+      "value": 92.33555440774174,
       "lo": 80,
       "hi": 115,
       "pass": true,
@@ -189,7 +189,7 @@
     },
     {
       "name": "Race fastest lap vs pole (% slower)",
-      "value": 2.9341284064929427,
+      "value": 2.851055446999909,
       "lo": 1,
       "hi": 4,
       "pass": true,
@@ -205,15 +205,39 @@
     },
     {
       "name": "Weather-related stops per wet race",
-      "value": 49.23906705539358,
+      "value": 49.43731778425656,
       "lo": 5,
       "hi": 60,
       "pass": true,
       "note": "Teams must react to rain"
     },
     {
+      "name": "Weather stops on the busiest lap (% of the race's weather stops, median)",
+      "value": 25,
+      "lo": 10,
+      "hi": 40,
+      "pass": true,
+      "note": "Teams must not all react on the same lap"
+    },
+    {
+      "name": "SC races with lapped cars where cars unlap (%)",
+      "value": 45.6198347107438,
+      "lo": 30,
+      "hi": 100,
+      "pass": true,
+      "note": "Lapped cars are waved past before restarts"
+    },
+    {
+      "name": "Blue-flag time lost per lapped finisher (s)",
+      "value": 5.561890660134481,
+      "lo": 1,
+      "hi": 30,
+      "pass": true,
+      "note": "Being lapped costs time"
+    },
+    {
       "name": "Circuit-specific car swing, AUR vs VAL (positions)",
-      "value": 1.9449999999999994,
+      "value": 1.835,
       "lo": 0.8,
       "hi": 10,
       "pass": true,
@@ -221,7 +245,7 @@
     },
     {
       "name": "Teammate race H2H, stronger driver share (mean)",
-      "value": 0.6485309547216953,
+      "value": 0.6014154600139262,
       "lo": 0.52,
       "hi": 0.85,
       "pass": true,
@@ -229,7 +253,7 @@
     },
     {
       "name": "Distinct winners per season (mean)",
-      "value": 5.725,
+      "value": 6.55,
       "lo": 3,
       "hi": 9,
       "pass": true,
@@ -237,7 +261,7 @@
     },
     {
       "name": "Best car (VAL) title share (%)",
-      "value": 87.5,
+      "value": 85,
       "lo": 40,
       "hi": 95,
       "pass": true,
@@ -253,7 +277,7 @@
     },
     {
       "name": "Title margin, median (pts)",
-      "value": 97.5,
+      "value": 68.5,
       "lo": 10,
       "hi": 150,
       "pass": true,
@@ -261,7 +285,7 @@
     },
     {
       "name": "Race sim time, mean (ms, qualifying+race)",
-      "value": 11.79558044124997,
+      "value": 12.874166924583344,
       "lo": 0,
       "hi": 25,
       "pass": true,

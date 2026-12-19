@@ -202,7 +202,11 @@ export function decide(ctx) {
   if (cat(bestC) !== cat(car.compound)) {
     const gain = (curPen - bestPen) * horizon;
     // Less competent teams react later (need a bigger margin); reaction noise per lap.
-    const margin = ctx.pitLossEff * (0.85 + (100 - comp) * 0.012) + gauss(seed, P.AI, car.idx, lap) * 2;
+    // Teams read conditions differently: each has its own appetite for a weather gamble this race
+    // (aggressive teams move earlier), and each driver's feedback adds lap-to-lap noise.
+    const teamKey = [...String(team.id)].reduce((x, ch) => x * 31 + ch.charCodeAt(0), 7) % 1000;
+    const appetite = Math.max(0.45, 1 + gauss(seed, P.AI, 900, teamKey) * 0.35 - (aggr - 50) / 160);
+    const margin = ctx.pitLossEff * (0.85 + (100 - comp) * 0.012) * appetite + gauss(seed, P.AI, car.idx, lap) * 2.5;
     if (gain > margin) target = bestC;
     else if (gain > ctx.pitLossEff * 0.5) out.advice.push(`Crossover approaching: ${COMPOUNDS[bestC].name} would be ${(curPen - bestPen).toFixed(1)}s/lap quicker`);
   }

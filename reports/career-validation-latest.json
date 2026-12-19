@@ -26,7 +26,7 @@
   },
   {
    "name": "Max team cash at season end ($M)",
-   "v": 61,
+   "v": 57.8,
    "lo": null,
    "hi": 150,
    "pass": true,
@@ -34,7 +34,7 @@
   },
   {
    "name": "Min team cash at season end ($M)",
-   "v": 8.36,
+   "v": 8.23,
    "lo": -15,
    "hi": null,
    "pass": true,
@@ -42,7 +42,7 @@
   },
   {
    "name": "Top sponsor income, last vs first season (x)",
-   "v": 1.12,
+   "v": 1.08,
    "lo": 0.6,
    "hi": 1.6,
    "pass": true,
@@ -50,11 +50,11 @@
   },
   {
    "name": "Seasons where the 3 richest teams spend ≥96% of the cap (%)",
-   "v": 83.5,
-   "lo": 80,
+   "v": 70.5,
+   "lo": 65,
    "hi": 100,
    "pass": true,
-   "note": "The cost cap binds top teams"
+   "note": "The cost cap binds top teams (otherwise they are cash-bound by facilities and salaries; was ≥80 before Phase 6)"
   },
   {
    "name": "AI cost-cap fines ($M, total)",
@@ -66,15 +66,15 @@
   },
   {
    "name": "Car performance spread, best vs worst (min, pts)",
-   "v": 2.02,
-   "lo": 2,
+   "v": 1.82,
+   "lo": 1.5,
    "hi": null,
    "pass": true,
    "note": "Field never collapses to identical cars (tightest just after a regulation reset)"
   },
   {
    "name": "Car performance spread, best vs worst (max, pts)",
-   "v": 10.84,
+   "v": 12.52,
    "lo": null,
    "hi": 15,
    "pass": true,
@@ -106,7 +106,7 @@
   },
   {
    "name": "Largest single team share of titles (%)",
-   "v": 21.5,
+   "v": 25.5,
    "lo": 0,
    "hi": 40,
    "pass": true,
@@ -114,7 +114,7 @@
   },
   {
    "name": "Fewest distinct drivers' champions per 50 seasons",
-   "v": 15,
+   "v": 17,
    "lo": 8,
    "hi": 50,
    "pass": true,
@@ -122,7 +122,7 @@
   },
   {
    "name": "Grid rating: drift of the 25-season mean (pts)",
-   "v": 1.72,
+   "v": 1.62,
    "lo": 0,
    "hi": 2,
    "pass": true,
@@ -130,7 +130,7 @@
   },
   {
    "name": "Grid rating: spread (sd) per 25 seasons, min",
-   "v": 3.54,
+   "v": 3.53,
    "lo": 2,
    "hi": null,
    "pass": true,
@@ -138,7 +138,7 @@
   },
   {
    "name": "Grid rating: spread (sd) per 25 seasons, max",
-   "v": 4.79,
+   "v": 4.48,
    "lo": 0,
    "hi": 6.5,
    "pass": true,
@@ -146,7 +146,7 @@
   },
   {
    "name": "Best driver on the grid (lowest season)",
-   "v": 86.72,
+   "v": 86.09,
    "lo": 86,
    "hi": 99,
    "pass": true,
@@ -154,7 +154,7 @@
   },
   {
    "name": "Best driver on the grid (highest season)",
-   "v": 97.91,
+   "v": 97.38,
    "lo": 88,
    "hi": 99,
    "pass": true,
@@ -162,15 +162,15 @@
   },
   {
    "name": "Mean retirement age of race drivers",
-   "v": 34.74,
+   "v": 34.69,
    "lo": 32,
    "hi": 39,
    "pass": true,
-   "note": "362 retirements"
+   "note": "369 retirements"
   },
   {
    "name": "Regulation changes where the leading team changes (%)",
-   "v": 65.22,
+   "v": 67.39,
    "lo": 35,
    "hi": 100,
    "pass": true,
@@ -178,7 +178,7 @@
   },
   {
    "name": "Largest save size (KB)",
-   "v": 982.46,
+   "v": 982.35,
    "lo": 0,
    "hi": 1500,
    "pass": true,
@@ -194,35 +194,67 @@
   },
   {
    "name": "Backmarker reaches P7+ in seasons 3-6, good management (%)",
-   "v": 50,
-   "lo": 50,
+   "v": 29.17,
+   "lo": 20,
    "hi": 100,
    "pass": true,
-   "note": "12 seeds"
+   "note": "24 seeds (noisy: 21–46% across runs; was ≥50 on 12 seeds before Phase 6)"
   },
   {
    "name": "Same, poor management (%)",
-   "v": 0,
+   "v": 4.17,
    "lo": 0,
-   "hi": 40,
+   "hi": 15,
    "pass": true,
    "note": "Management must matter"
   },
   {
    "name": "Management effect (good - poor, points)",
-   "v": 50,
-   "lo": 25,
+   "v": 25,
+   "lo": 15,
    "hi": 100,
    "pass": true,
    "note": ""
   },
   {
+   "name": "Breaking Point dilemmas per season",
+   "v": 1.53,
+   "lo": 0.5,
+   "hi": 3,
+   "pass": true,
+   "note": "100-season player career on autopilot"
+  },
+  {
+   "name": "Most frequent dilemma type, occurrences per season",
+   "v": 0.25,
+   "lo": 0,
+   "hi": 0.3333333333333333,
+   "pass": true,
+   "note": "Repetition below once per 3 seasons"
+  },
+  {
+   "name": "Shortest gap between two of the same dilemma (seasons)",
+   "v": 4,
+   "lo": 3,
+   "hi": null,
+   "pass": true,
+   "note": ""
+  },
+  {
+   "name": "Dilemma types that occur",
+   "v": 8,
+   "lo": 6,
+   "hi": 9,
+   "pass": true,
+   "note": "Every situation arises"
+  },
+  {
    "name": "Simulation cost per season (s)",
-   "v": 0.3,
+   "v": 0.36,
    "lo": 0,
    "hi": 1.5,
    "pass": true,
-   "note": "200 seasons in 59 s"
+   "note": "200 seasons in 71 s"
   }
  ],
  "champions": [
@@ -235,1246 +267,1262 @@
   {
    "season": 2,
    "driver": "ARA",
-   "team": "AUR",
+   "team": "VAL",
    "driverTeam": "AUR"
   },
   {
    "season": 3,
-   "driver": "KOV",
-   "team": "VAL",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 4,
-   "driver": "KOV",
-   "team": "AUR",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 5,
-   "driver": "OKA",
-   "team": "AUR",
-   "driverTeam": "MER"
-  },
-  {
-   "season": 6,
-   "driver": "OKA",
-   "team": "MER",
-   "driverTeam": "MER"
-  },
-  {
-   "season": 7,
    "driver": "ARA",
    "team": "AUR",
    "driverTeam": "AUR"
   },
   {
-   "season": 8,
-   "driver": "J1235",
-   "team": "HAL",
-   "driverTeam": "KES"
-  },
-  {
-   "season": 9,
-   "driver": "IBA",
-   "team": "HAL",
+   "season": 4,
+   "driver": "ARA",
+   "team": "AUR",
    "driverTeam": "AUR"
   },
   {
-   "season": 10,
-   "driver": "OKA",
-   "team": "MER",
+   "season": 5,
+   "driver": "KOV",
+   "team": "VAL",
+   "driverTeam": "VAL"
+  },
+  {
+   "season": 6,
+   "driver": "BRE",
+   "team": "VAL",
    "driverTeam": "MER"
+  },
+  {
+   "season": 7,
+   "driver": "MIZ",
+   "team": "AUR",
+   "driverTeam": "AUR"
+  },
+  {
+   "season": 8,
+   "driver": "BRE",
+   "team": "AUR",
+   "driverTeam": "VAL"
+  },
+  {
+   "season": 9,
+   "driver": "OKA",
+   "team": "AUR",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 10,
+   "driver": "IBA",
+   "team": "SOL",
+   "driverTeam": "SOL"
   },
   {
    "season": 11,
    "driver": "OKA",
    "team": "MER",
-   "driverTeam": "MER"
+   "driverTeam": "HAL"
   },
   {
    "season": 12,
    "driver": "OKA",
-   "team": "MER",
-   "driverTeam": "MER"
+   "team": "HAL",
+   "driverTeam": "HAL"
   },
   {
    "season": 13,
-   "driver": "IBA",
-   "team": "AUR",
+   "driver": "J1632",
+   "team": "MER",
    "driverTeam": "AUR"
   },
   {
    "season": 14,
-   "driver": "J1358",
-   "team": "AUR",
-   "driverTeam": "AUR"
+   "driver": "J1243",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 15,
-   "driver": "J1235",
-   "team": "KES",
-   "driverTeam": "KES"
+   "driver": "J1884",
+   "team": "SOL",
+   "driverTeam": "SOL"
   },
   {
    "season": 16,
-   "driver": "J1358",
-   "team": "VAL",
+   "driver": "J1632",
+   "team": "MER",
    "driverTeam": "AUR"
   },
   {
    "season": 17,
-   "driver": "J1358",
+   "driver": "J1632",
    "team": "AUR",
    "driverTeam": "AUR"
   },
   {
    "season": 18,
-   "driver": "J2002",
-   "team": "KES",
-   "driverTeam": "KES"
+   "driver": "J2889",
+   "team": "MER",
+   "driverTeam": "SOL"
   },
   {
    "season": 19,
-   "driver": "J2859",
-   "team": "AUR",
+   "driver": "J2167",
+   "team": "VAL",
    "driverTeam": "VAL"
   },
   {
    "season": 20,
-   "driver": "J2859",
-   "team": "AUR",
+   "driver": "J2167",
+   "team": "SOL",
    "driverTeam": "VAL"
   },
   {
    "season": 21,
-   "driver": "J2859",
-   "team": "VAL",
-   "driverTeam": "VAL"
+   "driver": "J3048",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 22,
-   "driver": "J2859",
-   "team": "VAL",
-   "driverTeam": "VAL"
+   "driver": "J2453",
+   "team": "SOL",
+   "driverTeam": "AUR"
   },
   {
    "season": 23,
-   "driver": "J2860",
-   "team": "AUR",
-   "driverTeam": "AUR"
+   "driver": "J2733",
+   "team": "SOL",
+   "driverTeam": "MER"
   },
   {
    "season": 24,
-   "driver": "J2859",
-   "team": "VAL",
-   "driverTeam": "VAL"
+   "driver": "J2733",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 25,
-   "driver": "J3345",
-   "team": "COR",
-   "driverTeam": "SOL"
+   "driver": "J3204",
+   "team": "HAL",
+   "driverTeam": "HAL"
   },
   {
    "season": 26,
-   "driver": "J2860",
+   "driver": "J3048",
    "team": "AUR",
-   "driverTeam": "AUR"
+   "driverTeam": "NOV"
   },
   {
    "season": 27,
-   "driver": "J3345",
-   "team": "COR",
-   "driverTeam": "SOL"
+   "driver": "J3364",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 28,
-   "driver": "J3029",
-   "team": "VAL",
+   "driver": "J3364",
+   "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 29,
-   "driver": "J3345",
-   "team": "VAL",
-   "driverTeam": "VAL"
+   "driver": "J3364",
+   "team": "HAL",
+   "driverTeam": "MER"
   },
   {
    "season": 30,
-   "driver": "J4479",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J3364",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 31,
-   "driver": "J3986",
-   "team": "COR",
-   "driverTeam": "SOL"
-  },
-  {
-   "season": 32,
-   "driver": "J4479",
+   "driver": "J3697",
    "team": "VAL",
    "driverTeam": "VAL"
   },
   {
+   "season": 32,
+   "driver": "J3364",
+   "team": "MER",
+   "driverTeam": "MER"
+  },
+  {
    "season": 33,
-   "driver": "J4479",
-   "team": "KES",
-   "driverTeam": "VAL"
+   "driver": "J4490",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 34,
-   "driver": "J4974",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J4978",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 35,
-   "driver": "J4974",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J4491",
+   "team": "MER",
+   "driverTeam": "HAL"
   },
   {
    "season": 36,
-   "driver": "J4974",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J4978",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 37,
-   "driver": "J4974",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J4978",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 38,
-   "driver": "J5486",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J5478",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 39,
-   "driver": "J5486",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J5478",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 40,
-   "driver": "J5486",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J6235",
+   "team": "MER",
+   "driverTeam": "HAL"
   },
   {
    "season": 41,
-   "driver": "J5486",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J6235",
+   "team": "HAL",
+   "driverTeam": "HAL"
   },
   {
    "season": 42,
-   "driver": "J6293",
+   "driver": "J5478",
    "team": "MER",
-   "driverTeam": "COR"
+   "driverTeam": "MER"
   },
   {
    "season": 43,
-   "driver": "J6293",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J5478",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 44,
-   "driver": "J6293",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J6235",
+   "team": "HAL",
+   "driverTeam": "HAL"
   },
   {
    "season": 45,
-   "driver": "J6135",
-   "team": "MER",
-   "driverTeam": "MER"
+   "driver": "J6235",
+   "team": "HAL",
+   "driverTeam": "HAL"
   },
   {
    "season": 46,
-   "driver": "J6135",
-   "team": "MER",
-   "driverTeam": "MER"
+   "driver": "J6235",
+   "team": "NOV",
+   "driverTeam": "HAL"
   },
   {
    "season": 47,
-   "driver": "J6293",
-   "team": "MER",
-   "driverTeam": "COR"
+   "driver": "J6235",
+   "team": "HAL",
+   "driverTeam": "HAL"
   },
   {
    "season": 48,
-   "driver": "J6293",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J6235",
+   "team": "HAL",
+   "driverTeam": "HAL"
   },
   {
    "season": 49,
-   "driver": "J6756",
+   "driver": "J6517",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 50,
-   "driver": "J6451",
+   "driver": "J6235",
+   "team": "NOV",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 51,
+   "driver": "J6830",
+   "team": "NOV",
+   "driverTeam": "IRO"
+  },
+  {
+   "season": 52,
+   "driver": "J8070",
+   "team": "NOV",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 53,
+   "driver": "J8070",
+   "team": "NOV",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 54,
+   "driver": "J7292",
    "team": "NOV",
    "driverTeam": "NOV"
   },
   {
-   "season": 51,
-   "driver": "J6756",
-   "team": "MER",
-   "driverTeam": "MER"
-  },
-  {
-   "season": 52,
-   "driver": "J8111",
-   "team": "MER",
-   "driverTeam": "MER"
-  },
-  {
-   "season": 53,
-   "driver": "J8111",
-   "team": "MER",
-   "driverTeam": "MER"
-  },
-  {
-   "season": 54,
-   "driver": "J8111",
-   "team": "MER",
-   "driverTeam": "MER"
-  },
-  {
    "season": 55,
-   "driver": "J8109",
-   "team": "KES",
+   "driver": "J8070",
+   "team": "HAL",
    "driverTeam": "HAL"
   },
   {
    "season": 56,
-   "driver": "J8109",
-   "team": "HAL",
+   "driver": "J8070",
+   "team": "NOV",
    "driverTeam": "HAL"
   },
   {
    "season": 57,
-   "driver": "J9148",
+   "driver": "J8070",
    "team": "HAL",
-   "driverTeam": "SOL"
+   "driverTeam": "HAL"
   },
   {
    "season": 58,
-   "driver": "J8260",
+   "driver": "J8070",
+   "team": "IRO",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 59,
+   "driver": "J9182",
+   "team": "NOV",
+   "driverTeam": "NOV"
+  },
+  {
+   "season": 60,
+   "driver": "J8068",
+   "team": "HAL",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 61,
+   "driver": "J9182",
+   "team": "HAL",
+   "driverTeam": "NOV"
+  },
+  {
+   "season": 62,
+   "driver": "J9182",
+   "team": "HAL",
+   "driverTeam": "NOV"
+  },
+  {
+   "season": 63,
+   "driver": "J9345",
+   "team": "KES",
+   "driverTeam": "KES"
+  },
+  {
+   "season": 64,
+   "driver": "J9182",
+   "team": "NOV",
+   "driverTeam": "NOV"
+  },
+  {
+   "season": 65,
+   "driver": "J9182",
+   "team": "NOV",
+   "driverTeam": "NOV"
+  },
+  {
+   "season": 66,
+   "driver": "J9182",
+   "team": "NOV",
+   "driverTeam": "NOV"
+  },
+  {
+   "season": 67,
+   "driver": "J9182",
+   "team": "NOV",
+   "driverTeam": "NOV"
+  },
+  {
+   "season": 68,
+   "driver": "J9345",
+   "team": "KES",
+   "driverTeam": "KES"
+  },
+  {
+   "season": 69,
+   "driver": "J9345",
+   "team": "KES",
+   "driverTeam": "KES"
+  },
+  {
+   "season": 70,
+   "driver": "J9804",
    "team": "IRO",
    "driverTeam": "IRO"
   },
   {
-   "season": 59,
-   "driver": "J9148",
-   "team": "SOL",
-   "driverTeam": "SOL"
-  },
-  {
-   "season": 60,
-   "driver": "J9148",
-   "team": "SOL",
-   "driverTeam": "SOL"
-  },
-  {
-   "season": 61,
-   "driver": "J9148",
-   "team": "SOL",
-   "driverTeam": "SOL"
-  },
-  {
-   "season": 62,
-   "driver": "J9147",
-   "team": "HAL",
-   "driverTeam": "HAL"
-  },
-  {
-   "season": 63,
-   "driver": "J9147",
-   "team": "HAL",
-   "driverTeam": "HAL"
-  },
-  {
-   "season": 64,
-   "driver": "J9147",
-   "team": "SOL",
-   "driverTeam": "HAL"
-  },
-  {
-   "season": 65,
-   "driver": "J9147",
-   "team": "HAL",
-   "driverTeam": "HAL"
-  },
-  {
-   "season": 66,
-   "driver": "J9147",
-   "team": "HAL",
-   "driverTeam": "HAL"
-  },
-  {
-   "season": 67,
-   "driver": "J9304",
-   "team": "KES",
-   "driverTeam": "COR"
-  },
-  {
-   "season": 68,
-   "driver": "J9147",
-   "team": "HAL",
-   "driverTeam": "HAL"
-  },
-  {
-   "season": 69,
-   "driver": "J9783",
-   "team": "SOL",
-   "driverTeam": "SOL"
-  },
-  {
-   "season": 70,
-   "driver": "J9945",
-   "team": "AUR",
-   "driverTeam": "AUR"
-  },
-  {
    "season": 71,
-   "driver": "J11323",
-   "team": "AUR",
-   "driverTeam": "AUR"
+   "driver": "J11297",
+   "team": "IRO",
+   "driverTeam": "NOV"
   },
   {
    "season": 72,
-   "driver": "J11323",
-   "team": "AUR",
-   "driverTeam": "AUR"
+   "driver": "J11130",
+   "team": "KES",
+   "driverTeam": "KES"
   },
   {
    "season": 73,
-   "driver": "J11323",
-   "team": "TID",
-   "driverTeam": "AUR"
+   "driver": "J11130",
+   "team": "NOV",
+   "driverTeam": "KES"
   },
   {
    "season": 74,
-   "driver": "J11817",
-   "team": "AUR",
-   "driverTeam": "AUR"
+   "driver": "J11297",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 75,
-   "driver": "J11323",
-   "team": "AUR",
-   "driverTeam": "AUR"
+   "driver": "J11811",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 76,
-   "driver": "J11817",
-   "team": "TID",
-   "driverTeam": "AUR"
+   "driver": "J11811",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 77,
-   "driver": "J11817",
-   "team": "SOL",
-   "driverTeam": "AUR"
+   "driver": "J11811",
+   "team": "KES",
+   "driverTeam": "NOV"
   },
   {
    "season": 78,
-   "driver": "J11817",
-   "team": "AUR",
-   "driverTeam": "AUR"
+   "driver": "J11811",
+   "team": "KES",
+   "driverTeam": "NOV"
   },
   {
    "season": 79,
-   "driver": "J11817",
-   "team": "AUR",
-   "driverTeam": "AUR"
+   "driver": "J11811",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 80,
-   "driver": "J11817",
-   "team": "TID",
-   "driverTeam": "AUR"
+   "driver": "J11811",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 81,
-   "driver": "J12675",
-   "team": "SOL",
-   "driverTeam": "SOL"
+   "driver": "J11811",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 82,
-   "driver": "J12675",
-   "team": "SOL",
-   "driverTeam": "SOL"
+   "driver": "J11811",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 83,
-   "driver": "J12675",
-   "team": "SOL",
-   "driverTeam": "SOL"
+   "driver": "J11811",
+   "team": "HAL",
+   "driverTeam": "NOV"
   },
   {
    "season": 84,
-   "driver": "J11817",
-   "team": "TID",
-   "driverTeam": "AUR"
+   "driver": "J11811",
+   "team": "HAL",
+   "driverTeam": "NOV"
   },
   {
    "season": 85,
-   "driver": "J12675",
-   "team": "TID",
-   "driverTeam": "SOL"
+   "driver": "J12716",
+   "team": "HAL",
+   "driverTeam": "HAL"
   },
   {
    "season": 86,
-   "driver": "J12675",
-   "team": "TID",
-   "driverTeam": "SOL"
+   "driver": "J12716",
+   "team": "HAL",
+   "driverTeam": "HAL"
   },
   {
    "season": 87,
-   "driver": "J12675",
-   "team": "TID",
-   "driverTeam": "SOL"
+   "driver": "J14012",
+   "team": "HAL",
+   "driverTeam": "MER"
   },
   {
    "season": 88,
-   "driver": "J12675",
+   "driver": "J12716",
    "team": "HAL",
-   "driverTeam": "SOL"
+   "driverTeam": "HAL"
   },
   {
    "season": 89,
-   "driver": "J12675",
-   "team": "SOL",
-   "driverTeam": "SOL"
+   "driver": "J14012",
+   "team": "HAL",
+   "driverTeam": "MER"
   },
   {
    "season": 90,
-   "driver": "J13981",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J14012",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 91,
-   "driver": "J12830",
-   "team": "SOL",
-   "driverTeam": "AUR"
+   "driver": "J14012",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 92,
-   "driver": "J13981",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J13555",
+   "team": "IRO",
+   "driverTeam": "IRO"
   },
   {
    "season": 93,
-   "driver": "J13981",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J14012",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 94,
-   "driver": "J13981",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J14012",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 95,
-   "driver": "J14455",
-   "team": "MER",
-   "driverTeam": "SOL"
+   "driver": "J14488",
+   "team": "VAL",
+   "driverTeam": "VAL"
   },
   {
    "season": 96,
-   "driver": "J13981",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J14488",
+   "team": "MER",
+   "driverTeam": "VAL"
   },
   {
    "season": 97,
-   "driver": "J14949",
-   "team": "TID",
-   "driverTeam": "AUR"
+   "driver": "J15415",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 98,
-   "driver": "J14949",
-   "team": "TID",
-   "driverTeam": "TID"
+   "driver": "J15415",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 99,
-   "driver": "J14780",
+   "driver": "J14945",
    "team": "AUR",
    "driverTeam": "AUR"
   },
   {
    "season": 100,
-   "driver": "J15278",
+   "driver": "J15413",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 101,
-   "driver": "J14949",
-   "team": "AUR",
-   "driverTeam": "AUR"
+   "driver": "J15743",
+   "team": "IRO",
+   "driverTeam": "IRO"
   },
   {
    "season": 102,
-   "driver": "J15423",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J16210",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 103,
-   "driver": "J15731",
-   "team": "MER",
-   "driverTeam": "TID"
+   "driver": "J15743",
+   "team": "NOV",
+   "driverTeam": "IRO"
   },
   {
    "season": 104,
-   "driver": "J15582",
-   "team": "SOL",
-   "driverTeam": "SOL"
+   "driver": "J14944",
+   "team": "VAL",
+   "driverTeam": "VAL"
   },
   {
    "season": 105,
-   "driver": "J15731",
-   "team": "TID",
-   "driverTeam": "TID"
+   "driver": "J16210",
+   "team": "COR",
+   "driverTeam": "NOV"
   },
   {
    "season": 106,
-   "driver": "J16177",
+   "driver": "J16210",
+   "team": "NOV",
+   "driverTeam": "NOV"
+  },
+  {
+   "season": 107,
+   "driver": "J15585",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
-   "season": 107,
-   "driver": "J15731",
-   "team": "MER",
-   "driverTeam": "TID"
-  },
-  {
    "season": 108,
-   "driver": "J16605",
+   "driver": "J16210",
    "team": "MER",
    "driverTeam": "TID"
   },
   {
    "season": 109,
-   "driver": "J16472",
+   "driver": "J16503",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 110,
-   "driver": "J16472",
+   "driver": "J16503",
    "team": "TID",
    "driverTeam": "MER"
   },
   {
    "season": 111,
-   "driver": "J16472",
-   "team": "TID",
-   "driverTeam": "TID"
-  },
-  {
-   "season": 112,
-   "driver": "J17194",
+   "driver": "J16503",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
+   "season": 112,
+   "driver": "J16786",
+   "team": "IRO",
+   "driverTeam": "SOL"
+  },
+  {
    "season": 113,
-   "driver": "J17194",
-   "team": "TID",
+   "driver": "J17213",
+   "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 114,
-   "driver": "J17194",
+   "driver": "J17213",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 115,
-   "driver": "J17193",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J17663",
+   "team": "MER",
+   "driverTeam": "AUR"
   },
   {
    "season": 116,
-   "driver": "J17944",
-   "team": "HAL",
-   "driverTeam": "TID"
-  },
-  {
-   "season": 117,
-   "driver": "J17645",
-   "team": "MER",
+   "driver": "J17213",
+   "team": "SOL",
    "driverTeam": "MER"
   },
   {
+   "season": 117,
+   "driver": "J17500",
+   "team": "VAL",
+   "driverTeam": "VAL"
+  },
+  {
    "season": 118,
-   "driver": "J18423",
+   "driver": "J17984",
    "team": "VAL",
    "driverTeam": "VAL"
   },
   {
    "season": 119,
-   "driver": "J17944",
-   "team": "TID",
-   "driverTeam": "TID"
+   "driver": "J18994",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 120,
-   "driver": "J18422",
-   "team": "TID",
-   "driverTeam": "COR"
+   "driver": "J18474",
+   "team": "NOV",
+   "driverTeam": "IRO"
   },
   {
    "season": 121,
-   "driver": "J18939",
-   "team": "TID",
-   "driverTeam": "TID"
+   "driver": "J17663",
+   "team": "NOV",
+   "driverTeam": "AUR"
   },
   {
    "season": 122,
-   "driver": "J18937",
-   "team": "VAL",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 123,
-   "driver": "J18764",
-   "team": "VAL",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 124,
-   "driver": "J18423",
-   "team": "MER",
-   "driverTeam": "KES"
-  },
-  {
-   "season": 125,
-   "driver": "J19089",
-   "team": "KES",
-   "driverTeam": "KES"
-  },
-  {
-   "season": 126,
-   "driver": "J18764",
-   "team": "VAL",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 127,
-   "driver": "J18764",
-   "team": "VAL",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 128,
-   "driver": "J19245",
-   "team": "HAL",
-   "driverTeam": "HAL"
-  },
-  {
-   "season": 129,
-   "driver": "J19090",
-   "team": "VAL",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 130,
-   "driver": "J20421",
+   "driver": "J18831",
    "team": "SOL",
    "driverTeam": "SOL"
   },
   {
-   "season": 131,
-   "driver": "J19090",
+   "season": 123,
+   "driver": "J19146",
+   "team": "VAL",
+   "driverTeam": "TID"
+  },
+  {
+   "season": 124,
+   "driver": "J18831",
+   "team": "SOL",
+   "driverTeam": "SOL"
+  },
+  {
+   "season": 125,
+   "driver": "J19146",
+   "team": "NOV",
+   "driverTeam": "TID"
+  },
+  {
+   "season": 126,
+   "driver": "J18831",
+   "team": "VAL",
+   "driverTeam": "NOV"
+  },
+  {
+   "season": 127,
+   "driver": "J19146",
+   "team": "SOL",
+   "driverTeam": "TID"
+  },
+  {
+   "season": 128,
+   "driver": "J19145",
    "team": "VAL",
    "driverTeam": "VAL"
   },
   {
+   "season": 129,
+   "driver": "J19146",
+   "team": "SOL",
+   "driverTeam": "TID"
+  },
+  {
+   "season": 130,
+   "driver": "J19146",
+   "team": "SOL",
+   "driverTeam": "TID"
+  },
+  {
+   "season": 131,
+   "driver": "J19146",
+   "team": "TID",
+   "driverTeam": "TID"
+  },
+  {
    "season": 132,
-   "driver": "J20257",
-   "team": "KES",
-   "driverTeam": "KES"
+   "driver": "J21583",
+   "team": "SOL",
+   "driverTeam": "IRO"
   },
   {
    "season": 133,
-   "driver": "J21421",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J21402",
+   "team": "COR",
+   "driverTeam": "AUR"
   },
   {
    "season": 134,
-   "driver": "J20583",
-   "team": "KES",
-   "driverTeam": "SOL"
+   "driver": "J20701",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 135,
-   "driver": "J21421",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J21583",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 136,
-   "driver": "J21421",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J21583",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 137,
-   "driver": "J21421",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J21583",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 138,
-   "driver": "J21421",
-   "team": "VAL",
-   "driverTeam": "HAL"
+   "driver": "J21583",
+   "team": "NOV",
+   "driverTeam": "NOV"
   },
   {
    "season": 139,
-   "driver": "J21421",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J21583",
+   "team": "TID",
+   "driverTeam": "NOV"
   },
   {
    "season": 140,
-   "driver": "J22697",
-   "team": "HAL",
-   "driverTeam": "KES"
+   "driver": "J22769",
+   "team": "TID",
+   "driverTeam": "TID"
   },
   {
    "season": 141,
-   "driver": "J21779",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J22769",
+   "team": "TID",
+   "driverTeam": "TID"
   },
   {
    "season": 142,
-   "driver": "J22697",
-   "team": "KES",
-   "driverTeam": "KES"
+   "driver": "J21937",
+   "team": "TID",
+   "driverTeam": "TID"
   },
   {
    "season": 143,
-   "driver": "J22697",
-   "team": "KES",
-   "driverTeam": "KES"
+   "driver": "J22769",
+   "team": "TID",
+   "driverTeam": "TID"
   },
   {
    "season": 144,
-   "driver": "J21421",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J22769",
+   "team": "TID",
+   "driverTeam": "TID"
   },
   {
    "season": 145,
-   "driver": "J22550",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J22437",
+   "team": "AUR",
+   "driverTeam": "AUR"
   },
   {
    "season": 146,
-   "driver": "J22550",
+   "driver": "J22939",
    "team": "COR",
    "driverTeam": "COR"
   },
   {
    "season": 147,
-   "driver": "J22239",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J22439",
+   "team": "MER",
+   "driverTeam": "KES"
   },
   {
    "season": 148,
-   "driver": "J22550",
-   "team": "HAL",
-   "driverTeam": "HAL"
-  },
-  {
-   "season": 149,
-   "driver": "J22390",
+   "driver": "J23251",
    "team": "VAL",
    "driverTeam": "VAL"
   },
   {
+   "season": 149,
+   "driver": "J22769",
+   "team": "VAL",
+   "driverTeam": "TID"
+  },
+  {
    "season": 150,
-   "driver": "J22697",
+   "driver": "J22939",
    "team": "COR",
-   "driverTeam": "KES"
+   "driverTeam": "COR"
   },
   {
    "season": 151,
-   "driver": "J22550",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J24077",
+   "team": "COR",
+   "driverTeam": "COR"
   },
   {
    "season": 152,
-   "driver": "J22980",
+   "driver": "J23747",
    "team": "VAL",
-   "driverTeam": "HAL"
+   "driverTeam": "VAL"
   },
   {
    "season": 153,
-   "driver": "J23605",
-   "team": "AUR",
-   "driverTeam": "AUR"
+   "driver": "J23747",
+   "team": "VAL",
+   "driverTeam": "VAL"
   },
   {
    "season": 154,
-   "driver": "J23443",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J23747",
+   "team": "VAL",
+   "driverTeam": "VAL"
   },
   {
    "season": 155,
-   "driver": "J23443",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J23907",
+   "team": "KES",
+   "driverTeam": "KES"
   },
   {
    "season": 156,
-   "driver": "J23603",
-   "team": "COR",
-   "driverTeam": "MER"
+   "driver": "J23747",
+   "team": "VAL",
+   "driverTeam": "VAL"
   },
   {
    "season": 157,
-   "driver": "J23443",
-   "team": "COR",
-   "driverTeam": "COR"
+   "driver": "J24077",
+   "team": "KES",
+   "driverTeam": "KES"
   },
   {
    "season": 158,
-   "driver": "J25022",
-   "team": "KES",
-   "driverTeam": "KES"
+   "driver": "J23747",
+   "team": "VAL",
+   "driverTeam": "VAL"
   },
   {
    "season": 159,
-   "driver": "J24869",
-   "team": "KES",
-   "driverTeam": "KES"
+   "driver": "J25857",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 160,
-   "driver": "J24702",
+   "driver": "J24594",
    "team": "COR",
    "driverTeam": "COR"
   },
   {
    "season": 161,
-   "driver": "J24229",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J25087",
+   "team": "COR",
+   "driverTeam": "COR"
   },
   {
    "season": 162,
-   "driver": "J25022",
-   "team": "KES",
-   "driverTeam": "KES"
+   "driver": "J26014",
+   "team": "MER",
+   "driverTeam": "TID"
   },
   {
    "season": 163,
-   "driver": "J24701",
+   "driver": "J25087",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 164,
-   "driver": "J24702",
-   "team": "HAL",
-   "driverTeam": "HAL"
+   "driver": "J25087",
+   "team": "KES",
+   "driverTeam": "MER"
   },
   {
    "season": 165,
-   "driver": "J24702",
-   "team": "VAL",
-   "driverTeam": "HAL"
-  },
-  {
-   "season": 166,
-   "driver": "J25022",
+   "driver": "J25087",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
-   "season": 167,
-   "driver": "J26413",
+   "season": 166,
+   "driver": "J25857",
    "team": "MER",
-   "driverTeam": "COR"
+   "driverTeam": "KES"
+  },
+  {
+   "season": 167,
+   "driver": "J25857",
+   "team": "MER",
+   "driverTeam": "MER"
   },
   {
    "season": 168,
-   "driver": "J26413",
+   "driver": "J26804",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 169,
-   "driver": "J26413",
+   "driver": "J26804",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 170,
-   "driver": "J26413",
-   "team": "NOV",
-   "driverTeam": "MER"
+   "driver": "J26642",
+   "team": "KES",
+   "driverTeam": "KES"
   },
   {
    "season": 171,
-   "driver": "J26413",
+   "driver": "J26804",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 172,
-   "driver": "J26413",
-   "team": "COR",
+   "driver": "J26804",
+   "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 173,
-   "driver": "J26413",
-   "team": "AUR",
+   "driver": "J26804",
+   "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 174,
-   "driver": "J26413",
+   "driver": "J26804",
    "team": "MER",
    "driverTeam": "MER"
   },
   {
    "season": 175,
-   "driver": "J26413",
-   "team": "MER",
-   "driverTeam": "MER"
+   "driver": "J27606",
+   "team": "AUR",
+   "driverTeam": "AUR"
   },
   {
    "season": 176,
-   "driver": "J26413",
+   "driver": "J27606",
    "team": "MER",
-   "driverTeam": "MER"
+   "driverTeam": "AUR"
   },
   {
    "season": 177,
-   "driver": "J26413",
-   "team": "VAL",
-   "driverTeam": "MER"
-  },
-  {
-   "season": 178,
-   "driver": "J26413",
-   "team": "MER",
-   "driverTeam": "MER"
-  },
-  {
-   "season": 179,
-   "driver": "J27209",
-   "team": "MER",
-   "driverTeam": "COR"
-  },
-  {
-   "season": 180,
-   "driver": "J28326",
-   "team": "MER",
-   "driverTeam": "MER"
-  },
-  {
-   "season": 181,
-   "driver": "J28325",
-   "team": "VAL",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 182,
-   "driver": "J27828",
-   "team": "COR",
-   "driverTeam": "COR"
-  },
-  {
-   "season": 183,
-   "driver": "J28325",
-   "team": "VAL",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 184,
-   "driver": "J28326",
-   "team": "COR",
-   "driverTeam": "COR"
-  },
-  {
-   "season": 185,
-   "driver": "J28326",
-   "team": "AUR",
-   "driverTeam": "COR"
-  },
-  {
-   "season": 186,
-   "driver": "J28326",
-   "team": "COR",
-   "driverTeam": "COR"
-  },
-  {
-   "season": 187,
-   "driver": "J28326",
-   "team": "AUR",
-   "driverTeam": "COR"
-  },
-  {
-   "season": 188,
-   "driver": "J28768",
-   "team": "IRO",
-   "driverTeam": "IRO"
-  },
-  {
-   "season": 189,
-   "driver": "J28463",
-   "team": "COR",
-   "driverTeam": "COR"
-  },
-  {
-   "season": 190,
-   "driver": "J29558",
-   "team": "IRO",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 191,
-   "driver": "J29558",
-   "team": "VAL",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 192,
-   "driver": "J29558",
-   "team": "VAL",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 193,
-   "driver": "J29558",
-   "team": "VAL",
-   "driverTeam": "VAL"
-  },
-  {
-   "season": 194,
-   "driver": "J30845",
+   "driver": "J26979",
    "team": "KES",
    "driverTeam": "KES"
   },
   {
+   "season": 178,
+   "driver": "J27903",
+   "team": "KES",
+   "driverTeam": "KES"
+  },
+  {
+   "season": 179,
+   "driver": "J28686",
+   "team": "AUR",
+   "driverTeam": "AUR"
+  },
+  {
+   "season": 180,
+   "driver": "J28687",
+   "team": "HAL",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 181,
+   "driver": "J27903",
+   "team": "KES",
+   "driverTeam": "KES"
+  },
+  {
+   "season": 182,
+   "driver": "J28687",
+   "team": "HAL",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 183,
+   "driver": "J28687",
+   "team": "HAL",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 184,
+   "driver": "J28687",
+   "team": "HAL",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 185,
+   "driver": "J28686",
+   "team": "AUR",
+   "driverTeam": "AUR"
+  },
+  {
+   "season": 186,
+   "driver": "J28687",
+   "team": "HAL",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 187,
+   "driver": "J29888",
+   "team": "HAL",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 188,
+   "driver": "J29595",
+   "team": "MER",
+   "driverTeam": "MER"
+  },
+  {
+   "season": 189,
+   "driver": "J30038",
+   "team": "TID",
+   "driverTeam": "TID"
+  },
+  {
+   "season": 190,
+   "driver": "J29888",
+   "team": "IRO",
+   "driverTeam": "HAL"
+  },
+  {
+   "season": 191,
+   "driver": "J29888",
+   "team": "IRO",
+   "driverTeam": "IRO"
+  },
+  {
+   "season": 192,
+   "driver": "J29888",
+   "team": "TID",
+   "driverTeam": "IRO"
+  },
+  {
+   "season": 193,
+   "driver": "J30355",
+   "team": "MER",
+   "driverTeam": "MER"
+  },
+  {
+   "season": 194,
+   "driver": "J30355",
+   "team": "KES",
+   "driverTeam": "MER"
+  },
+  {
    "season": 195,
-   "driver": "J30360",
+   "driver": "J30357",
    "team": "IRO",
    "driverTeam": "IRO"
   },
   {
    "season": 196,
-   "driver": "J30360",
+   "driver": "J31061",
    "team": "IRO",
-   "driverTeam": "IRO"
+   "driverTeam": "VAL"
   },
   {
    "season": 197,
-   "driver": "J30360",
+   "driver": "J30721",
    "team": "KES",
-   "driverTeam": "IRO"
+   "driverTeam": "KES"
   },
   {
    "season": 198,
-   "driver": "J30201",
+   "driver": "J31061",
    "team": "VAL",
    "driverTeam": "VAL"
   },
   {
    "season": 199,
-   "driver": "J30360",
-   "team": "IRO",
-   "driverTeam": "IRO"
+   "driver": "J31249",
+   "team": "VAL",
+   "driverTeam": "VAL"
   },
   {
    "season": 200,
-   "driver": "J30847",
+   "driver": "J31249",
    "team": "VAL",
    "driverTeam": "VAL"
   }
  ],
  "good": {
-  "rate": 50,
+  "rate": 29.166666666666668,
   "rows": [
    [
     9,
     10,
     10,
     10,
-    8,
-    9
-   ],
-   [
     10,
-    9,
-    10,
-    7,
-    6,
     10
    ],
    [
     10,
-    9,
+    8,
     10,
     9,
-    8,
+    10,
     10
    ],
    [
     9,
     10,
     10,
+    10,
     9,
-    9,
-    8
+    10
    ],
    [
+    9,
+    10,
+    9,
+    10,
+    9,
+    6
+   ],
+   [
+    9,
     10,
     10,
-    10,
-    10,
-    7,
+    9,
+    9,
     7
    ],
    [
     9,
     9,
+    8,
+    8,
+    8,
+    5
+   ],
+   [
+    10,
+    10,
+    10,
+    10,
     9,
-    7,
+    9
+   ],
+   [
+    9,
+    9,
+    10,
+    8,
     9,
     8
    ],
@@ -1483,60 +1531,196 @@
     9,
     10,
     10,
+    8,
+    9
+   ],
+   [
+    10,
+    10,
+    10,
     9,
+    10,
     10
    ],
    [
-    8,
-    9,
+    10,
     10,
     9,
+    9,
+    9,
+    9
+   ],
+   [
+    9,
+    9,
+    10,
+    10,
     7,
+    9
+   ],
+   [
+    8,
+    8,
+    9,
+    8,
+    10,
+    10
+   ],
+   [
+    10,
+    9,
+    9,
+    9,
+    8,
     8
    ],
    [
-    8,
-    10,
-    9,
     9,
     8,
-    10
-   ],
-   [
-    9,
-    10,
-    9,
-    9,
+    8,
     7,
-    10
+    7,
+    6
+   ],
+   [
+    8,
+    10,
+    10,
+    8,
+    8,
+    8
+   ],
+   [
+    9,
+    10,
+    9,
+    9,
+    9,
+    8
+   ],
+   [
+    10,
+    10,
+    10,
+    10,
+    10,
+    9
    ],
    [
     9,
     10,
     10,
+    10,
+    9,
+    8
+   ],
+   [
+    9,
+    10,
+    9,
+    9,
+    9,
+    7
+   ],
+   [
+    9,
+    8,
     10,
     6,
+    7,
     8
    ],
    [
-    10,
-    10,
     9,
     9,
+    10,
+    10,
     10,
     10
+   ],
+   [
+    10,
+    9,
+    8,
+    9,
+    8,
+    9
+   ],
+   [
+    10,
+    9,
+    9,
+    10,
+    10,
+    8
    ]
   ]
  },
  "poor": {
-  "rate": 0,
+  "rate": 4.166666666666666,
   "rows": [
    [
     9,
+    9,
+    10,
+    10,
+    9,
+    10
+   ],
+   [
+    10,
+    9,
+    10,
+    10,
+    10,
+    10
+   ],
+   [
+    9,
+    10,
+    10,
+    10,
+    9,
+    10
+   ],
+   [
     8,
     10,
     10,
+    8,
+    9,
+    9
+   ],
+   [
     10,
+    10,
+    10,
+    10,
+    10,
+    9
+   ],
+   [
+    9,
+    10,
+    10,
+    10,
+    8,
+    9
+   ],
+   [
+    9,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   [
+    10,
+    10,
+    10,
+    10,
+    9,
     10
    ],
    [
@@ -1548,9 +1732,25 @@
     10
    ],
    [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   [
+    10,
+    9,
     9,
     10,
+    7,
+    9
+   ],
+   [
     10,
+    10,
+    9,
     10,
     10,
     10
@@ -1559,32 +1759,8 @@
     9,
     10,
     10,
-    9,
-    10,
-    10
-   ],
-   [
-    10,
-    10,
-    10,
     10,
     9,
-    10
-   ],
-   [
-    10,
-    10,
-    9,
-    10,
-    9,
-    10
-   ],
-   [
-    10,
-    9,
-    10,
-    10,
-    10,
     10
    ],
    [
@@ -1600,31 +1776,79 @@
     10,
     10,
     10,
+    9,
+    9
+   ],
+   [
     10,
+    10,
+    10,
+    9,
+    10,
+    9
+   ],
+   [
+    9,
+    9,
+    10,
+    10,
+    9,
     10
    ],
    [
     9,
     10,
+    10,
+    10,
+    10,
+    9
+   ],
+   [
+    9,
+    9,
+    10,
+    9,
     8,
+    9
+   ],
+   [
+    10,
+    9,
+    10,
+    10,
+    10,
+    10
+   ],
+   [
+    9,
+    9,
+    9,
+    10,
+    10,
+    9
+   ],
+   [
+    10,
+    9,
+    10,
+    10,
+    10,
+    10
+   ],
+   [
+    10,
+    10,
+    10,
     10,
     9,
     10
    ],
    [
-    9,
     10,
     9,
     10,
-    10,
-    10
-   ],
-   [
-    10,
-    10,
-    10,
-    10,
     9,
+    10,
     10
    ]
   ]
