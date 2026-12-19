@@ -340,3 +340,14 @@ label.btn { cursor: pointer; }
 @keyframes qflash { 0% { background: color-mix(in srgb, var(--info) 35%, transparent); } 100% { background: transparent; } }
 .ql-board td.name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
 .ql { position: sticky; top: calc(57px + env(safe-area-inset-top)); z-index: 15; box-shadow: 0 6px 18px -10px rgba(0,0,0,.45); }
+
+/* Start screen: team picker */
+.team-pick { gap: 8px; }
+.tr-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; margin-top: 2px; }
+.tr-stat { display: grid; grid-template-columns: 1fr auto; gap: 3px 6px; align-items: center; font-size: 12px; }
+.tr-stat .k { color: var(--muted); }
+.tr-stat .v { font-weight: 750; font-variant-numeric: tabular-nums; }
+.tr-stat .bar { grid-column: 1 / -1; height: 5px; }
+.tr-foot { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.tr-foot b { font-size: 14px; }
+.version { text-align: center; font-size: 12px; margin: 8px 0 0; }

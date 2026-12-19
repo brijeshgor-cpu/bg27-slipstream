@@ -1,16 +1,41 @@
 import { TEAMS } from '../../data/teams.js';
+import { DRIVERS } from '../../data/drivers.js';
+import { driverRating } from '../../career/market.js';
+import { APP_VERSION } from '../../version.js';
 import { state, startCareer, loadSlot, firstFreeSlot } from '../store.js';
 import { esc, teamDot } from '../components.js';
 import { render as renderApp } from '../app.js';
 
 const COLORS = ['#FF1F3D', '#2F6BFF', '#00C2A8', '#E8A317', '#9B5CFF', '#36B24A', '#FF7A1A', '#E6E6E6', '#5AA9E6', '#C21E56'];
-const ui = { option: 'contender', teamId: 'VAL', name: 'Apex Racing', short: 'APX', color: '#FF1F3D', creating: false };
+const ui = { option: 'choose', teamId: 'VAL', name: 'Apex Racing', short: 'APX', color: '#FF1F3D', creating: false };
 
 const OPTIONS = {
-  new: { title: 'Create a new team', blurb: 'Your name, your colours. You take over the smallest operation on the grid and build from nothing.', teams: ['TID'] },
-  struggling: { title: 'Take over a struggling team', blurb: 'A proud name in decline. Low budget, low expectations, big upside.', teams: ['COR', 'TID'] },
-  contender: { title: 'Manage a championship contender', blurb: 'The best tools in the paddock. Anything less than titles is failure.', teams: ['VAL', 'AUR', 'MER'] },
+  new: { title: 'Create a new team', blurb: 'Your name, your colours. You take over the smallest operation on the grid and build from nothing.' },
+  choose: { title: 'Choose a team', blurb: 'Pick any of the ten teams, from title favourites to backmarkers. The bigger the team, the more the board expects.' },
 };
+
+const TIER = {
+  contender: ['Contender', 'Titles expected'],
+  established: ['Established', 'Podiums expected'],
+  midfield: ['Midfield', 'Points expected'],
+  struggling: ['Struggling', 'Low expectations'],
+};
+const CAR_KEYS = ['downforce', 'aero', 'topSpeed', 'power', 'mechGrip', 'braking', 'tyreMgmt', 'reliability', 'cooling'];
+const carRating = (t) => Math.round(CAR_KEYS.reduce((a, k) => a + t.car[k], 0) / CAR_KEYS.length);
+const ord = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 >= 11 && n % 100 <= 13) ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
+const rbar = (label, v, lo = 50) => `<span class="tr-stat"><span class="k">${label}</span><span class="v">${v}</span><span class="bar"><i style="width:${Math.max(4, Math.min(100, ((v - lo) / (100 - lo)) * 100))}%"></i></span></span>`;
+
+function teamCard(t) {
+  const drivers = DRIVERS.filter((d) => d.teamId === t.id);
+  const [tier, expect] = TIER[t.tier] ?? [t.tier, ''];
+  const drv = Math.round(drivers.reduce((a, d) => a + driverRating(d), 0) / Math.max(1, drivers.length));
+  return `<button class="choice team-pick" data-act="team" data-arg="${t.id}" aria-pressed="${ui.teamId === t.id}">
+    <span class="row between" style="gap:8px"><span class="t">${teamDot(t)}${esc(t.name)}</span><span class="badge">${tier}</span></span>
+    <span class="d">${esc(t.philosophy)} · ${expect}</span>
+    <span class="tr-grid">${rbar('Car', carRating(t))}${rbar('Drivers', drv)}${rbar('Facilities', t.facilities)}${rbar('Reputation', t.reputation)}</span>
+    <span class="tr-foot"><span><b>$${t.budget}M</b> budget · car ranked ${ord(t.expectation)}</span><span class="muted">${drivers.map((d) => esc(d.name)).join(' · ')}</span></span>
+  </button>`;
+}
 
 function slotPicker() {
   const used = state.slots.filter((s) => !s.empty);
@@ -27,18 +52,12 @@ export function render() {
   if (picker) {
     return `<div class="stack" style="max-width:760px;margin:0 auto">
       <div class="hero"><div class="eyebrow">Team principal</div><h1>Welcome back.</h1>
-        <p class="tag">The paddock kept racing while you were away.</p></div>${picker}</div>`;
+        <p class="tag">The paddock kept racing while you were away.</p></div>${picker}<p class="muted version">Slipstream v${APP_VERSION}</p></div>`;
   }
-  const opt = OPTIONS[ui.option];
-  if (!opt.teams.includes(ui.teamId)) ui.teamId = opt.teams[0];
   const teamList = ui.option === 'new' ? '' : `
     <h3>Choose your team</h3>
-    <div class="choices cols">${opt.teams.map((id) => {
-      const t = TEAMS.find((x) => x.id === id);
-      return `<button class="choice" data-act="team" data-arg="${id}" aria-pressed="${ui.teamId === id}">
-        <span class="t">${teamDot(t)}${esc(t.name)}</span>
-        <span class="d">${esc(t.philosophy)} · Budget $${t.budget}M · Reputation ${t.reputation}</span></button>`;
-    }).join('')}</div>`;
+    <p class="muted" style="margin:-6px 0 0;font-size:13px">Ratings out of 100, strongest car first.</p>
+    <div class="choices cols">${[...TEAMS].sort((x, y) => x.expectation - y.expectation).map(teamCard).join('')}</div>`;
   const identity = ui.option !== 'new' ? '' : `
     <h3>Team identity</h3>
     <div class="grid two">
@@ -55,7 +74,8 @@ export function render() {
       <button class="choice" data-act="option" data-arg="${k}" aria-pressed="${ui.option === k}">
         <span class="t">${esc(o.title)}</span><span class="d">${esc(o.blurb)}</span></button>`).join('')}</div>
     ${teamList}${identity}
-    <button class="btn primary block" data-act="start">Start career</button>
+    <button class="btn primary block" data-act="start">Start career${ui.option === 'new' ? '' : ` with ${esc(TEAMS.find((t) => t.id === ui.teamId)?.name ?? '')}`}</button>
+    <p class="muted version">Slipstream v${APP_VERSION}</p>
   </div>`;
 }
 

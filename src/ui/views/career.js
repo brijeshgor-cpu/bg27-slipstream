@@ -10,6 +10,7 @@ import { normaliseRecord } from '../../career/season.js';
 import { careerStats, records } from '../../career/stats.js';
 import { legacyScore } from '../../career/principal.js';
 import { resetCoach } from '../coach.js';
+import { APP_VERSION } from '../../version.js';
 
 const ui = { tab: 'standings', season: null, scope: 'season', by: 'driver', message: null };
 const TABS = [['standings', 'Standings'], ['calendar', 'Calendar'], ['stats', 'Stats'], ['history', 'History'], ['saves', 'Saves']];
@@ -179,6 +180,7 @@ function savesView() {
     <label class="toggle"><span>Pause on key race moments</span><input type="checkbox" data-change="autoPause" ${state.settings.autoPause ? 'checked' : ''}></label>
     <label class="toggle"><span>Engineers make race calls automatically</span><input type="checkbox" data-change="autoEngineer" ${state.settings.autoEngineer ? 'checked' : ''}></label>
     <div class="row between"><span>Tips for new players<br><span class="muted" style="font-size:13px">Short explanations on the weekend screens</span></span><button class="btn small ghost" data-act="coachReset">${state.settings.coachOff || Object.keys(state.settings.coachSeen ?? {}).length ? 'Show tips again' : 'Tips are on'}</button></div>
+    <div class="row between"><span>Version</span><span class="muted">v${APP_VERSION}</span></div>
   </section>`;
 }
 

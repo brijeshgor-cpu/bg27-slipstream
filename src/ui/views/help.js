@@ -1,5 +1,6 @@
 // Help guide: how to play, with screenshots (help/*.jpg, made by tools/make-help-shots.mjs) and tips.
 import { esc } from '../components.js';
+import { APP_VERSION } from '../../version.js';
 
 const shot = (file, alt) => `<figure class="help-shot"><img src="help/${file}.jpg" alt="${esc(alt)}" loading="lazy" decoding="async" width="390" height="760"><figcaption>${esc(alt)}</figcaption></figure>`;
 
@@ -108,6 +109,7 @@ export function render() {
       <ul class="help-tips">${s.tips.map((t) => `<li>${t}</li>`).join('')}</ul>
     </section>`).join('')}
     <section class="section help-sec" id="help-tips"><h2>Quick tips</h2><ul class="help-tips">${GENERAL_TIPS.map((t) => `<li>${t}</li>`).join('')}</ul></section>
+    <p class="muted version">Slipstream v${APP_VERSION}</p>
   </div>`;
 }
 
