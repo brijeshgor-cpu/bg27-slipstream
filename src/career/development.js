@@ -19,8 +19,11 @@ export const AREAS = {
   chassis: { label: 'Chassis & suspension', blurb: 'Mechanical grip and braking for slow corners and kerbs.', gains: { mechGrip: 0.9, braking: 0.6 }, trade: {}, facility: 'simulator' },
   tyres: { label: 'Tyre management', blurb: 'Gentler on tyres: longer stints, more strategy options.', gains: { tyreMgmt: 1, mechGrip: 0.2 }, trade: {}, facility: 'simulator' },
   reliability: { label: 'Reliability & cooling', blurb: 'Fewer failures, safer in the heat. Slight power cost on big packages.', gains: { reliability: 1, cooling: 0.7 }, trade: { power: -0.15 }, facility: 'factory' },
+  // Research for the next regulations (only open in the season before a rule change). Banked,
+  // not applied to the current car; see eras.js.
+  future: { label: 'Next-regulations research', blurb: 'Banked for next year\'s all-new car. No gain this season.', gains: { future: 1 }, trade: {}, facility: 'windTunnel', future: true },
 };
-export const AREA_KEYS = Object.keys(AREAS);
+export const AREA_KEYS = Object.keys(AREAS).filter((k) => !AREAS[k].future);
 
 export const SIZES = {
   minor: { label: 'Update', cost: 3.5, rounds: 3, gain: 0.95, sd: 0.35, trade: 0 },
@@ -49,7 +52,7 @@ export function quote(team, area, size, regs) {
   const fx = staffEffects(team);
   const mul = fx.devQuality * facilityMul(team.facilities[A.facility]) * (A.aeroTest ? aeroAllowance(team, regs) : 1);
   const expected = {};
-  for (const [k, w] of Object.entries(A.gains)) expected[k] = S.gain * w * mul * headroom(team.car[k]);
+  for (const [k, w] of Object.entries(A.gains)) expected[k] = S.gain * w * mul * (A.future ? 1 : headroom(team.car[k]));
   for (const [k, w] of Object.entries(A.trade)) expected[k] = (expected[k] ?? 0) + S.trade * w * fx.tradeOff * 2;
   return {
     area, size,
@@ -74,7 +77,7 @@ export function realise(project, seed) {
 }
 
 export function applyGains(car, gains) {
-  for (const [k, v] of Object.entries(gains)) car[k] = Math.max(40, Math.min(99.5, car[k] + v));
+  for (const [k, v] of Object.entries(gains)) if (k in car) car[k] = Math.max(40, Math.min(99.5, car[k] + v));
 }
 
 /**

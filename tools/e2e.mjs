@@ -158,6 +158,12 @@ await p.goto(`${BASE}/index.html#/home`);
 await p.click('[data-act="begin"]');
 await p.waitForSelector('text=Season 2');
 await shot('26-season2');
+// Phase 5: board confidence on Home, the History tab.
+await p.waitForSelector('text=Board confidence');
+await p.goto(`${BASE}/index.html#/career`);
+await p.click('[data-act="tab"][data-arg="history"]');
+await p.waitForSelector('text=Your career as principal');
+await shot('27-history');
 // Desktop
 const d = await ctx.newPage(); await d.setViewportSize({ width: 1440, height: 900 });
 d.on('pageerror', (e) => errors.push('DESKTOP ' + e.message));

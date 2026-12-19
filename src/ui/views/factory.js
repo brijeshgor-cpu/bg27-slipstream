@@ -10,11 +10,12 @@ import { FACILITIES, FACILITY_KEYS, upgradeCost, UPGRADE_ROUNDS, cap, capRunRate
 import { startProject, cancelProject, startUpgrade } from '../../career/manager.js';
 import { stakes, devBudget } from '../../career/ai.js';
 import { teamDrivers } from '../../career/world.js';
+import { researchOpen, BANK_VALUE } from '../../career/eras.js';
 
 const ui = { area: null, msg: null };
 const ATTR_LABEL = {
   downforce: 'Downforce', aero: 'Aero efficiency', topSpeed: 'Low drag', power: 'Power unit', mechGrip: 'Mechanical grip',
-  braking: 'Braking', tyreMgmt: 'Tyre management', reliability: 'Reliability', cooling: 'Cooling',
+  braking: 'Braking', tyreMgmt: 'Tyre management', reliability: 'Reliability', cooling: 'Cooling', future: 'Next-year research',
 };
 const gainChips = (g, spread) => Object.entries(g).map(([k, v]) => `<span class="gain ${v < 0 ? 'neg' : ''}">${ATTR_LABEL[k]} ${delta(v)}${spread && v > 0 ? ` ±${(v * spread).toFixed(1)}` : ''}</span>`).join('');
 const levelBar = (l) => `<span class="level" aria-label="Level ${l} of 5">${[1, 2, 3, 4, 5].map((i) => `<i class="${i <= l ? 'on' : ''}"></i>`).join('')}</span>`;
@@ -111,7 +112,11 @@ function newProject(ts, regs, full) {
   const area = ui.area;
   const st = stakes(state.career.world, ts);
   return `<details class="stack" ${area ? 'open' : ''}><summary><b>Start a project</b>${full ? ' <span class="muted">(all slots busy)</span>' : ''}</summary>
-    <div class="choices cols" style="margin-top:10px">${AREA_KEYS.map((a) => {
+    ${researchOpen(state.career.world, state.career.season) ? `<div class="notice" style="margin-top:10px">New regulations arrive next season. Research banked now (${(ts.eraBank ?? 0).toFixed(1)} so far) is worth about +${BANK_VALUE} per unit on every attribute of next year's car; this year's car gains nothing from it. Rivals are doing the same.</div>` : ''}
+    <div class="choices cols" style="margin-top:10px">${[...AREA_KEYS, ...(researchOpen(state.career.world, state.career.season) ? ['future'] : [])].map((a) => {
+      if (AREAS[a].future) {
+        return `<button class="choice" data-act="area" data-arg="${a}" aria-pressed="${area === a}"><span class="t">${esc(AREAS[a].label)}</span><span class="d">${esc(AREAS[a].blurb)}</span></button>`;
+      }
       const keys = Object.keys(AREAS[a].gains);
       const hr = keys.reduce((s, k) => s + headroom(ts.car[k]), 0) / keys.length;
       return `<button class="choice" data-act="area" data-arg="${a}" aria-pressed="${area === a}">
@@ -120,11 +125,12 @@ function newProject(ts, regs, full) {
     }).join('')}</div>
     ${area ? `<div class="stack" style="margin-top:10px">${SIZE_KEYS.map((s) => {
       const q = quote(ts, area, s, regs);
-      const value = quoteValue(q, ts.car, cal, st);
+      const fut = AREAS[area].future;
+      const value = fut ? 0 : quoteValue(q, ts.car, cal, st);
       const lap = value * 0.068;
       return `<div class="proj"><div class="row between"><b>${esc(SIZES[s].label)}</b><span class="num">${money(q.cost)} · ${q.rounds} races</span></div>
         <div class="gains">${gainChips(q.expected, q.spread)}</div>
-        <div class="row between"><span class="muted" style="font-size:12px">Est. ${lap >= 0 ? '−' : '+'}${Math.abs(lap).toFixed(3)}s per lap · ${q.spread > 0.5 ? 'high' : q.spread > 0.3 ? 'medium' : 'low'} uncertainty</span>
+        <div class="row between"><span class="muted" style="font-size:12px">${fut ? `Banked for next year's car (~+${(q.expected.future * BANK_VALUE).toFixed(1)} per attribute)` : `Est. ${lap >= 0 ? '−' : '+'}${Math.abs(lap).toFixed(3)}s per lap`} · ${q.spread > 0.5 ? 'high' : q.spread > 0.3 ? 'medium' : 'low'} uncertainty</span>
           <button class="btn small primary" data-act="start" data-arg="${s}" ${full ? 'disabled' : ''}>Start</button></div></div>`;
     }).join('')}</div>` : ''}
   </details>`;

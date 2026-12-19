@@ -8,8 +8,17 @@ const recs = (results) => results.map(normaliseRecord);
  * Championship standings for a season, with countback tie-break
  * (most Grand Prix wins, then most 2nd places, and so on).
  */
-export function standings(results, season, drivers, teams) {
+export function standings(results, season, drivers, teams, archive = null) {
+  const arc = archive?.find((a) => a.season === season);
+  if (arc) {
+    return {
+      season, archived: true,
+      drivers: arc.drivers.map(([id, teamId, pts, wins]) => ({ id, teamId, pts, wins })),
+      teams: arc.teams.map(([id, pts, wins]) => ({ id, pts, wins })),
+    };
+  }
   const rs = recs(results).filter((r) => r.season === season);
+  const raced = new Set(rs.flatMap((r) => [...r.race, ...(r.sprint ?? [])].map((x) => x.id)));
   const d = new Map(drivers.map((x) => [x.id, { id: x.id, teamId: x.teamId, pts: 0, finishes: new Array(21).fill(0) }]));
   const t = new Map(teams.map((x) => [x.id, { id: x.id, pts: 0, finishes: new Array(21).fill(0) }]));
   for (const r of rs) {
@@ -32,7 +41,7 @@ export function standings(results, season, drivers, teams) {
   };
   return {
     season,
-    drivers: [...d.values()].sort(cmp).map(({ finishes, ...x }) => ({ ...x, wins: finishes[0] })),
+    drivers: [...d.values()].filter((x) => !rs.length || raced.has(x.id)).sort(cmp).map(({ finishes, ...x }) => ({ ...x, wins: finishes[0] })),
     teams: [...t.values()].sort(cmp).map(({ finishes, ...x }) => ({ ...x, wins: finishes[0] })),
   };
 }
@@ -42,9 +51,21 @@ function blank(id) {
 }
 
 /** Per-driver (by = 'driver') or per-team (by = 'team') statistics. Optional season filter. */
-export function careerStats(results, { by = 'driver', season = null, champions = [] } = {}) {
+const ARC = ['starts', 'wins', 'podiums', 'poles', 'fastestLaps', 'points', 'dnfs', 'sprintWins', 'best', 'finishSum', 'finishes'];
+
+export function careerStats(results, { by = 'driver', season = null, champions = [], archive = null } = {}) {
   const out = new Map();
   const get = (id) => out.get(id) ?? out.set(id, blank(id)).get(id);
+  // Archived (compressed) seasons contribute their stored totals.
+  for (const a of archive ?? []) {
+    if (season != null && a.season !== season) continue;
+    for (const [id, arr] of Object.entries(by === 'driver' ? a.dstats : a.tstats)) {
+      const s = get(id);
+      ARC.forEach((k, i) => {
+        if (k === 'best') { if (arr[i] != null) s.best = s.best == null ? arr[i] : Math.min(s.best, arr[i]); } else s[k] += arr[i];
+      });
+    }
+  }
   const key = (row) => (by === 'driver' ? row.id : row.teamId);
   for (const r of recs(results)) {
     if (season != null && r.season !== season) continue;
@@ -80,10 +101,10 @@ export function careerStats(results, { by = 'driver', season = null, champions =
 }
 
 /** Champions per completed season. */
-export function champions(results, lastCompletedSeason, drivers, teams) {
+export function champions(results, lastCompletedSeason, drivers, teams, archive = null) {
   const out = [];
   for (let s = 1; s <= lastCompletedSeason; s++) {
-    const st = standings(results, s, drivers, teams);
+    const st = standings(results, s, drivers, teams, archive);
     if (!st.drivers.length || st.drivers[0].pts === 0) continue;
     out.push({ season: s, driver: st.drivers[0].id, driverPts: st.drivers[0].pts, team: st.teams[0].id, teamPts: st.teams[0].pts, margin: st.drivers[0].pts - (st.drivers[1]?.pts ?? 0) });
   }
@@ -91,9 +112,9 @@ export function champions(results, lastCompletedSeason, drivers, teams) {
 }
 
 /** All-time leaders for a handful of categories. */
-export function records(results, champs = []) {
-  const ds = careerStats(results, { by: 'driver', champions: champs });
-  const ts = careerStats(results, { by: 'team', champions: champs });
+export function records(results, champs = [], archive = null) {
+  const ds = careerStats(results, { by: 'driver', champions: champs, archive });
+  const ts = careerStats(results, { by: 'team', champions: champs, archive });
   const top = (arr, k, n = 3) => [...arr].filter((x) => x[k] > 0).sort((a, b) => b[k] - a[k]).slice(0, n).map((x) => ({ id: x.id, value: x[k] }));
   return {
     drivers: { titles: top(ds, 'titles'), wins: top(ds, 'wins'), poles: top(ds, 'poles'), podiums: top(ds, 'podiums'), points: top(ds, 'points') },

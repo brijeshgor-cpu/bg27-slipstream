@@ -10,12 +10,14 @@ import { CAR_KEYS } from './development.js';
 import { makeStaff, staffPool, staffEffects } from './staff.js';
 import { blankLedger, sponsorOffer, FACILITY_KEYS } from './finance.js';
 import { baseSalary } from './market.js';
+import { initEra } from './eras.js';
+import { initPrincipal } from './principal.js';
 
-export const WORLD_VERSION = 1;
+export const WORLD_VERSION = 2;
 
 const lvl = (x) => Math.max(1, Math.min(5, Math.round((x - 58) / 8)));
 
-export function createCareerWorld(seed, { playerTeamId = null, identity = null } = {}) {
+export function createCareerWorld(seed, { playerTeamId = null, identity = null, principal = true } = {}) {
   const s = deriveSeed(seed, 900);
   let k = 1;
   const teams = TEAMS.map((t, i) => {
@@ -55,12 +57,25 @@ export function createCareerWorld(seed, { playerTeamId = null, identity = null }
   });
   const baseline = {};
   for (const key of CAR_KEYS) baseline[key] = TEAMS.reduce((a, t) => a + t.car[key], 0) / TEAMS.length;
-  return {
+  const cw = {
     version: WORLD_VERSION, seed: s, nextId: 1000, sponsorK: sp,
-    teams, drivers, baseline,
+    teams, drivers, baseline, retired: [],
     staffPool: staffPool(s, 0, 500),
     news: [], offseason: null, expectedPos: {},
   };
+  upgradeWorld(cw, principal ? playerTeamId : null);
+  return cw;
+}
+
+/** Phase 5 additions (eras, principal, retirements), also used to migrate older worlds. */
+export function upgradeWorld(cw, playerTeamId) {
+  if (!cw.era) initEra(cw);
+  if (!cw.principal && playerTeamId) initPrincipal(cw, playerTeamId);
+  cw.retired ??= [];
+  for (const t of cw.teams) { t.eraBank ??= 0; t.board ??= 65; t.principalSeasons ??= 3; }
+  for (const d of cw.drivers) { d.peak ??= null; d.experience ??= 50; d.potential ??= Math.round(d.pace); }
+  cw.version = WORLD_VERSION;
+  return cw;
 }
 
 /** Plain objects in the shape the race simulation expects. */

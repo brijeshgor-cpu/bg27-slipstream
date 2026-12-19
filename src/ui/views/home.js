@@ -1,4 +1,6 @@
-import { state, playerTeam, currentCircuit, standings, teamById, driverById, calendar, getWorld, beginSeason } from '../store.js';
+import { state, playerTeam, currentCircuit, standings, teamById, driverById, calendar, getWorld, beginSeason, takeJobOffer } from '../store.js';
+import { researchOpen } from '../../career/eras.js';
+import { DISMISS_BELOW } from '../../career/principal.js';
 import { esc, circuitSvg, teamDot, ICONS, money, meter } from '../components.js';
 import { teamState, teamDrivers } from '../../career/world.js';
 import { cap } from '../../career/finance.js';
@@ -15,6 +17,41 @@ function newsFeed(c, n = 6) {
   return `<section class="section"><h3>Paddock news</h3><div class="newsfeed">${items.map((x) => `<div class="${x.teamId === c.playerTeamId ? 'me' : ''}">${esc(x.text)}</div>`).join('')}</div></section>`;
 }
 
+const hm = { message: null };
+
+/** Board confidence: a meter plus what it means. */
+function boardCard(c, ts, { compact = false } = {}) {
+  const p = c.world.principal;
+  if (!p) return '';
+  const conf = Math.round(p.confidence);
+  const mood = conf >= 60 ? 'The board is behind you.' : conf >= 40 ? 'The board is watching results closely.' : conf >= DISMISS_BELOW ? 'Your job is at risk: the board wants results against the target.' : 'The board has lost confidence.';
+  return `<div><div class="row between" style="font-size:13px"><span class="muted">Board confidence</span><span class="num">${conf} / 100</span></div>
+    ${meter(conf, 100, { label: 'Board confidence' })}
+    ${compact ? '' : `<p class="muted" style="font-size:13px;margin:6px 0 0">${mood} Your personal reputation: ${Math.round(p.reputation)}. Boards judge the constructors' result against their target (P${ts.expectation}), money and rule breaches; below ${DISMISS_BELOW} you are dismissed at the end of the season.</p>`}</div>`;
+}
+
+function peopleCard(c, t) {
+  const o = c.world.offseason;
+  const r = o?.people;
+  if (!r) return '';
+  const mine = [...r.improved, ...r.declined];
+  return `<section class="section stack"><h3 style="margin:0">People</h3>
+    ${mine.length ? `<div class="kv">${mine.map((d) => `<span>${esc(d.name)}</span><span class="${d.delta >= 0 ? 'good' : 'bad'}">${d.delta >= 0 ? '+' : ''}${d.delta.toFixed(1)} rating</span>`).join('')}</div>` : ''}
+    ${r.retired.length ? `<p style="margin:0"><b>Retired:</b> ${r.retired.map(esc).join(', ')}.</p>` : ''}
+    <p class="muted" style="margin:0">${r.juniors.length} young driver${r.juniors.length === 1 ? '' : 's'} join the market (see Team → Drivers for their potential).</p>
+  </section>`;
+}
+
+function jobsCard(c) {
+  const p = c.world.principal;
+  if (!p || !p.offers.length) return '';
+  return `<section class="section stack"><h3 style="margin:0">${p.dismissed ? 'Choose your next team' : 'Job offers'}</h3>
+    ${p.dismissed ? '<div class="notice bad">You have been dismissed. You must take one of these offers before the season starts (the first is taken if you do not choose).</div>' : '<p class="muted" style="margin:0">Other boards want you. Moving takes you, not your car: you inherit their team, money and drivers.</p>'}
+    ${p.offers.map((o) => `<div class="proj row between"><span>${teamDot(teamById(o.teamId))}<b>${esc(o.name)}</b> <span class="muted">· finished P${o.lastPos} · ${money(o.cash)} cash</span></span>
+      <button class="btn small ${p.dismissed ? 'primary' : ''}" data-act="job" data-arg="${o.teamId}">Accept</button></div>`).join('')}
+  </section>`;
+}
+
 function offseason() {
   const c = state.career;
   const t = playerTeam();
@@ -28,18 +65,25 @@ function offseason() {
   const offers = c.world.offseason?.sponsorOffers[t.id] ?? [];
   const emptyTiers = ['title', 'major', 'minor'].filter((tier) => !ts.sponsors.some((s) => s.tier === tier));
   const check = (ok, text, href) => `<a class="row between proj" href="${href}" style="text-decoration:none;color:inherit"><span>${text}</span><span class="badge ${ok ? 'good' : 'warn'}">${ok ? 'Done' : 'To do'}</span></a>`;
+  const msg = hm.message; hm.message = null;
+  const era = c.world.offseason?.newEra;
   return `<div class="stack">
     <div><div class="eyebrow">Off-season</div><h1>Season ${c.season} review</h1></div>
+    ${msg ? `<div class="notice ${msg.bad ? 'bad' : ''}" role="status">${esc(msg.text)}</div>` : ''}
+    ${era ? `<div class="notice"><b>New regulations for season ${c.season + 1}.</b> Every car is new: most of last year's advantage is gone, and teams that researched the new rules start ahead.</div>` : ''}
     ${champ ? `<div class="notice">Champions: <b>${esc(driverById(champ.driver).name)}</b> (${champ.driverPts} pts) and <b>${esc(teamById(champ.team).name)}</b> (${champ.teamPts} pts).</div>` : ''}
     <section class="section stack">
       <div class="grid stats">
         <div class="stat"><span class="v">P${pos}</span><span class="k">Constructors'</span></div>
         <div class="stat"><span class="v">P${ts.expectation}</span><span class="k">Board target</span></div>
         <div class="stat"><span class="v">${money(ts.cash)}</span><span class="k">Cash</span></div>
-        <div class="stat"><span class="v">${Math.round(ts.reputation)}</span><span class="k">Reputation</span></div>
+        <div class="stat"><span class="v">${Math.round(ts.reputation)}</span><span class="k">Team reputation</span></div>
       </div>
       <p class="muted" style="margin:0">${pos <= ts.expectation ? 'The board is pleased: you met or beat the target.' : `The board expected P${ts.expectation}. Expect questions if this continues.`} Prize money for P${pos} is paid when the new season starts.</p>
+      ${boardCard(c, ts)}
     </section>
+    ${jobsCard(c)}
+    ${peopleCard(c, t)}
     <section class="section stack"><h3 style="margin:0">Before the new season</h3>
       ${check(drivers.length >= 2, `Race drivers signed for next season: ${drivers.length} of 2${expiring.length ? ` (${expiring.map((d) => esc(d.name)).join(', ')} out of contract)` : ''}`, '#/team')}
       ${check(!emptyTiers.length || !offers.length, `Partner slots filled: ${3 - emptyTiers.length} of 3`, '#/team')}
@@ -128,12 +172,23 @@ function management(c, t) {
       <div class="stat"><span class="v">${ts.projects.length}/${capacity(ts)}</span><span class="k">Projects running</span></div>
     </div>
     <div><div class="row between" style="font-size:13px"><span class="muted">Cost cap</span><span class="num">${money(ts.ledger.capSpend)} of ${money(capM)}</span></div>${meter(ts.ledger.capSpend, capM, { label: 'Cost cap' })}</div>
+    ${boardCard(c, ts, { compact: true })}
+    ${researchOpen(c.world, c.season) ? `<div class="notice">New regulations arrive next season. Research for the new car is open in the Factory${ts.eraBank ? ` (banked so far: ${ts.eraBank.toFixed(1)})` : ''}.</div>` : ''}
     ${!ts.projects.length ? '<div class="notice">No development running. Start a project in the Factory.</div>' : ''}
     ${low.map((d) => `<div class="notice bad">${esc(d.name)} is unhappy (morale ${Math.round(d.morale)}).</div>`).join('')}
   </section>`;
 }
 
 export const actions = {
+  job: (el) => {
+    const p = state.career.world.principal;
+    const o = p.offers.find((x) => x.teamId === el.dataset.arg);
+    if (!p.dismissed && !confirm(`Leave ${playerTeam().name} and join ${o.name}?`)) return false;
+    const r = takeJobOffer(el.dataset.arg);
+    hm.message = r.ok ? { text: `Welcome to ${o.name}. Their drivers, money and partners are now yours to manage.` } : { text: r.reason, bad: true };
+    renderApp();
+    return false;
+  },
   begin: () => {
     beginSeason();
     renderApp();

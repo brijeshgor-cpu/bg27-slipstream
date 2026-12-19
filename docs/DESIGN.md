@@ -178,7 +178,7 @@ Latest run (base seed 20261219): **33/33 pass**. Selected values:
 | **2 — Race weekend experience** ✅ | PWA shell (manifest, service worker, offline), design system (graphite/red, dark/light), Home/Weekend views, practice programmes that reveal deg/pace/form with error that shrinks with laps run, quali UI, strategy briefing with stint timelines, Web Worker engine, SVG circuit + interpolated markers, live timing, speed controls, auto-pause on significant events, engineer feed, post-race analysis | 60 fps on a mid-range phone at 10×; no horizontal scroll at 320 px; live race UI driven 100% by engine snapshots |
 | **3 — Championship mode** ✅ | Calendar incl. sprint format, standings, persistent stats and records, IndexedDB save slots, autosave, export/import | Save/load round-trip identical; season stats reconcile exactly with race results |
 | **4 — Team management** ✅ | Development projects (6 areas, cost, duration, uncertainty, trade-offs), facilities, staff (TD, chief designer, race engineers, sporting director), finances, cost cap, sponsors, contracts, driver morale/confidence | 100-season headless run: no runaway budgets, the cost cap binds top teams, a backmarker can reach the midfield in 3–6 seasons with good management |
-| **5 — Full career** | Unlimited seasons, ageing/peak/decline/retirement, junior pipeline, AI team management, regulation changes, job offers, dismissal, history | 200-season run: stable driver-rating distribution, 5+ champion teams per 50 seasons, no data growth beyond budget |
+| **5 — Full career** ✅ | Unlimited seasons, ageing/peak/decline/retirement, junior pipeline, AI team management, regulation changes, job offers, dismissal, history | 200-season run: stable driver-rating distribution, 5+ champion teams per 50 seasons, no data growth beyond budget |
 | **6 — Refinement** | Strategy Replay (counterfactual on the same seeds), Breaking Point dilemmas, legacy score, AI polish, balance, performance | Counterfactual variance documented; dilemma repetition rate < 1 per 3 seasons |
 
 ---
@@ -277,15 +277,53 @@ Latest run (base seed 20261219): **33/33 pass**. Selected values:
 - The car performance spread stays between 2.8 and 10 points.
 - A well-managed backmarker reaches P7 or better within 3–6 seasons in 50% of seeds, against 8% with poor management.
 
-**Known issue for Phase 5:** title dominance. Valkyr won 87 of 100 titles because its star driver never ages. Ageing, retirement, juniors and regulation changes are the planned remedies, and Phase 5 adds a title-share criterion.
+**Known issue for Phase 5 (resolved there):** title dominance. Valkyr won 87 of 100 titles because its star driver never aged.
 
-## 9. Running the project
+## 9. Phase 5 notes
+
+**Model additions** (`src/career/`):
+
+| Module | What it does |
+|---|---|
+| `ageing.js` | Every off-season drivers age a year. Young drivers grow towards a fixed potential (faster with a race seat); speed peaks around 28, craft skills (consistency, tyres, awareness, defending) around 31, then decline with accelerating loss. Retirement probability rises steeply from 36 (certain at 43), and is higher for unsigned or slow drivers. Free agents nobody wants drift out, and generated juniors (18–21, potential ~85 ± 5) keep the pool at about 32. Staff age, improve to ~45, fade after 58 and retire at 66. |
+| `eras.js` | New technical regulations every 5–8 seasons, announced a full season ahead. In the announcement season a **next-regulations research** project opens: it costs cap money now and banks value for next year's car. At the reset, 30% of each team's advantage survives; the new car adds banked research, Technical Director quality, facilities and luck. Unfinished old-rules projects are scrapped. |
+| `principal.js` | Boards. Every board judges its principal by constructors' result vs target (the car's pre-season rank), cash, cost-cap breaches and titles, with grace in a principal's first season. The player is dismissed below 25 confidence and must take a job offer (at least two are guaranteed). A good reputation brings offers from better teams. AI principals are represented by the team's management rating: unhappy AI boards replace them, and principals also retire or get poached, so management quality circulates. |
+| `archive.js` | Data budget. Full result records are kept for the last 3 seasons. Older seasons are compressed into standings plus per-driver and per-team stat lines, about 1.7 KB a season. Standings, statistics and records read the archive transparently, and a test proves all-time totals are identical before and after compression. |
+
+**UI.**
+- Home shows a board-confidence meter, and a notice when next-regulations research is open.
+- The off-season review shows board verdict and reputation, job offers (or "Choose your next team" after a dismissal), a new-era notice, and a People card: your drivers' rating changes, retirements and new juniors.
+- Factory offers the research project during an announcement season.
+- Career gains a **History** tab: your record as principal, the regulation eras and their champions, and the retired greats.
+- Driver names resolve from the retired list, so old results still read properly.
+
+**Exit criteria:** 28/28 over three 200-season careers (`npm run validate:career`, ≈5 min):
+
+| | Value |
+|---|---|
+| Fewest champion teams in any 50-season window | 6 |
+| Largest single team's title share | 21.5% (was 87%) |
+| Drift of the 25-season mean of grid driver ratings | 1.7 points |
+| Spread (sd) of grid driver ratings | 3.5–4.8 |
+| Mean retirement age | 34.7 |
+| Regulation changes that change the leading team | 65% |
+| Largest save | 982 KB at 200 seasons |
+| Growth over the last 50 seasons | 2.1 KB/season (archive + retirements) |
+
+**Borderline metrics to watch:**
+- Minimum car spread is 2.02 against a floor of 2.0. The field is tightest just after a reset.
+- The well-managed backmarker reaches P7 or better in exactly the 50% required.
+- The weakest season's best driver is 86.7 against a floor of 86.
+
+Save format v5 (migration from v4 adds the era, principal, retired list and an empty archive).
+
+## 10. Running the project
 
 ```bash
 npm test                    # unit tests (determinism, invariants, rules, no player advantage, decision impact)
 npm run validate            # full validation (≈45 s): 2,400 races + 40 seasons → reports/
 npm run validate:quick      # ≈10 s
-npm run validate:career     # 100-season career + backmarker test (≈2 min)
+npm run validate:career     # three 200-season careers + backmarker test (≈5 min)
 npm run validate:career:quick
 npm run serve               # then open http://localhost:8123
 npm run e2e                 # browser test (needs the server running + Playwright)

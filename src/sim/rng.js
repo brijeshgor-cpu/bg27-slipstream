@@ -109,4 +109,7 @@ export const P = Object.freeze({
   SPONSOR: 32,
   STAFF: 33,
   CAREER: 34,
+  AGE: 35,
+  ERA: 36,
+  BOARD: 37,
 });

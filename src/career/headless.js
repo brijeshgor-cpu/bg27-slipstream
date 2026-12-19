@@ -10,8 +10,8 @@ import { standings } from './stats.js';
 
 const CAL = DEFAULT_CALENDAR.map((id) => CIRCUITS.find((c) => c.id === id));
 
-export function runCareer({ seed, seasons, playerTeamId = null, autoPlayer = true, onSeason, onRound, playerPolicy, weekendPlayer }) {
-  const cw = createCareerWorld(seed, { playerTeamId });
+export function runCareer({ seed, seasons, playerTeamId = null, autoPlayer = true, principal = true, onSeason, onRound, playerPolicy, weekendPlayer }) {
+  const cw = createCareerWorld(seed, { playerTeamId, principal });
   startSeason(cw, 1);
   const rounds = CAL.length;
   const champions = [];
@@ -31,10 +31,10 @@ export function runCareer({ seed, seasons, playerTeamId = null, autoPlayer = tru
     }
     const w = worldView(cw);
     const st = standings(results, season, w.drivers, w.teams);
-    endSeason(cw, season, st.teams.map((t) => t.id), Object.fromEntries(st.teams.map((t) => [t.id, t.pts])));
-    champions.push({ season, driver: st.drivers[0].id, team: st.teams[0].id });
+    endSeason(cw, season, st.teams.map((t) => t.id), Object.fromEntries(st.teams.map((t) => [t.id, t.pts])), { championTeam: st.drivers[0].teamId });
+    champions.push({ season, driver: st.drivers[0].id, team: st.teams[0].id, driverTeam: st.drivers[0].teamId });
     onSeason?.(cw, st, season, results);
-    finaliseOffseason(cw, { playerTeamId, autoPlayer, rounds });
+    ({ playerTeamId } = finaliseOffseason(cw, { playerTeamId, autoPlayer, rounds }));
   }
   return { cw, champions };
 }

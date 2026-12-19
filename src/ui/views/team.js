@@ -86,7 +86,7 @@ function driversView(ts) {
   ${off ? `<section class="section"><h3>Driver market</h3>
     ${market.length ? `<div class="stack">${market.map((d) => `<div class="proj">
       <div class="row between"><b>${esc(d.name)} <span class="muted" style="font-weight:400">${esc(d.nationality)} · ${d.age}</span></b><span class="badge">${driverRating(d).toFixed(1)}</span></div>
-      <span class="muted" style="font-size:12px">${d.teamId ? `Out of contract at ${esc(teamById(d.teamId)?.name ?? d.teamId)}` : 'Free agent'} · pace ${d.pace} · quali ${d.quali} · potential ${d.potential} · asks ${money(salaryDemand(d, ts))}</span>
+      <span class="muted" style="font-size:12px">${d.teamId ? `Out of contract at ${esc(teamById(d.teamId)?.name ?? d.teamId)}` : d.junior && d.age <= 23 ? 'Junior' : 'Free agent'} · pace ${d.pace} · quali ${d.quali} · potential ${d.potential} · asks ${money(salaryDemand(d, ts))}</span>
       ${mine.filter((x) => !(x.contract?.years <= 0)).length >= 2 ? '<span class="muted" style="font-size:12px">Both seats filled. Release a driver to make an offer.</span>' : offerButtons(d, ts, false)}
     </div>`).join('')}</div>` : '<p class="muted">Nobody is available.</p>'}
   </section>` : ''}`;

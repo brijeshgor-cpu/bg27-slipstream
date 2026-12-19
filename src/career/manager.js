@@ -15,6 +15,9 @@ import {
 } from './finance.js';
 import { updateMorale, driverRating, salaryDemand, decideOffer, sign, attractiveness } from './market.js';
 import { staffPool, ROLES } from './staff.js';
+import { researchOpen, eraSeasonEnd } from './eras.js';
+import { ageWorld } from './ageing.js';
+import { boardsSeasonEnd, jobOffers, takeJob } from './principal.js';
 import { aiRound, aiOffseason, aiDriverMarket, aiPickSponsors, staffAccepts } from './ai.js';
 
 const regsOf = () => defaultRegulations();
@@ -45,12 +48,15 @@ export function startProject(cw, teamId, area, size, { season, round, rounds }) 
   const t = teamState(cw, teamId);
   const regs = regsOf();
   if (!AREAS[area] || !SIZES[size]) return { ok: false, reason: 'Unknown project' };
+  if (AREAS[area].future && !researchOpen(cw, season)) return { ok: false, reason: 'Research for new regulations opens the season before they arrive.' };
   if (t.projects.length >= capacity(t)) return { ok: false, reason: 'No free project slot. Upgrade the factory for more.' };
   const q = quote(t, area, size, regs);
+  if (AREAS[area].future && q.rounds > rounds - round) return { ok: false, reason: 'Not enough races left this season to finish that research.' };
   const room = capHeadroom(t, regs, rounds - round, rounds);
   if (q.cost > room + 1e-9) return { ok: false, reason: `Over the cost cap: only $${Math.max(0, room).toFixed(1)}M of cap room left this season.` };
   if (q.cost > t.cash) return { ok: false, reason: `Not enough cash ($${t.cash.toFixed(1)}M).` };
   spend(t, 'dev', q.cost, true);
+  if (AREAS[area].future) t.ledger.futureSpend = (t.ledger.futureSpend ?? 0) + q.cost;
   const p = { ...q, uid: cw.nextId++, roundsLeft: q.rounds, started: { season, round } };
   t.projects.push(p);
   return { ok: true, project: p };
@@ -74,7 +80,9 @@ function advanceProjects(cw, t, { season, round, playerTeamId }) {
     t.projects.splice(t.projects.indexOf(p), 1);
     const { gains, factor } = realise(p, cw.seed);
     applyGains(t.car, gains);
-    const entry = { season, round, area: p.area, size: p.size, cost: p.cost, expected: p.expected, gains, factor: r1(factor * 100) / 100 };
+    if (gains.future) t.eraBank = (t.eraBank ?? 0) + gains.future;
+    const r2 = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v * 100) / 100]));
+    const entry = { season, round, area: p.area, size: p.size, cost: p.cost, expected: r2(p.expected), gains: r2(gains), factor: Math.round(factor * 100) / 100 };
     t.devLog.unshift(entry);
     if (t.devLog.length > 30) t.devLog.length = 30;
     const verdict = factor >= 1.15 ? 'exceeded expectations' : factor >= 0.85 ? 'delivered as expected' : factor >= 0.4 ? 'underdelivered' : 'failed to work';
@@ -162,10 +170,11 @@ export function afterRound(cw, record, ctx) {
  * Close a season: prize positions, sponsors, reputation, cost-cap check, contracts, and the
  * off-season market. teamOrder: team ids in constructors' order.
  */
-export function endSeason(cw, season, teamOrder, teamPoints = {}) {
+export function endSeason(cw, season, teamOrder, teamPoints = {}, { championTeam = null } = {}) {
   const regs = regsOf();
   const capM = cap(regs);
   const renewals = {};
+  const breaches = {};
   for (const t of cw.teams) {
     const pos = teamOrder.indexOf(t.id) + 1;
     t.lastPos = pos;
@@ -177,19 +186,24 @@ export function endSeason(cw, season, teamOrder, teamPoints = {}) {
     if (over > 0.05) {
       spend(t, 'fines', r1(over * 2), false);
       t.aeroPenalty = 0.9;
+      breaches[t.id] = true;
       news(cw, season, 24, `${t.name} breached the cost cap by $${over.toFixed(1)}M: fined $${(over * 2).toFixed(1)}M and lose 10% of aero testing.`, t.id);
     }
     t.history.push({
-      season, pos, points: teamPoints[t.id] ?? 0, cash: t.cash, startCash: t.ledger.startCash ?? null, capSpend: t.ledger.capSpend,
-      income: { ...t.ledger.income }, spend: { ...t.ledger.spend },
+      season, pos, points: teamPoints[t.id] ?? 0, cash: Math.round(t.cash * 100) / 100, startCash: t.ledger.startCash == null ? null : Math.round(t.ledger.startCash * 100) / 100, capSpend: Math.round(t.ledger.capSpend * 100) / 100,
+      income: Object.fromEntries(Object.entries(t.ledger.income).map(([k, v]) => [k, Math.round(v * 100) / 100])),
+      spend: Object.fromEntries(Object.entries(t.ledger.spend).map(([k, v]) => [k, Math.round(v * 100) / 100])),
       car: Object.fromEntries(Object.entries(t.car).map(([k, v]) => [k, r1(v)])),
     });
-    if (t.history.length > 60) t.history.shift();
+    if (t.history.length > 40) t.history.shift();
     t.sponsors = t.sponsors.filter((s) => s.years > 0);
   }
+  boardsSeasonEnd(cw, season, teamOrder, { championTeam, breaches });
   normaliseField(cw.teams, cw.baseline);
+  const era = eraSeasonEnd(cw, season);
   for (const d of cw.drivers) if (d.contract) d.contract.years -= 1;
   for (const t of cw.teams) for (const s of Object.values(t.staff)) if (s) s.years -= 1;
+  const people = ageWorld(cw, season, cw.principal?.teamId ?? null);
 
   // Off-season: sponsor offers for empty slots, renewals from satisfied sponsors, staff market.
   const s = deriveSeed(cw.seed, 5000 + season);
@@ -209,7 +223,9 @@ export function endSeason(cw, season, teamOrder, teamPoints = {}) {
   }
   cw.offseason = {
     season: season + 1, sponsorOffers, staffPool: [...cw.staffPool, ...staffPool(s, season, cw.nextId)], attempts: {},
+    people, era, newEra: !!era,
   };
+  if (cw.principal) cw.principal.offers = jobOffers(cw, season);
   cw.nextId += 20;
   cw.staffPool = [];
 }
@@ -273,6 +289,9 @@ export function acceptSponsor(cw, teamId, offerId) {
  */
 export function finaliseOffseason(cw, { playerTeamId, autoPlayer = false, rounds = DEFAULT_CALENDAR.length }) {
   const season = cw.offseason.season;
+  // A dismissed principal must take a job before the season starts (the best offer by default).
+  if (cw.principal?.dismissed) takeJob(cw, cw.principal.offers[0].teamId, season);
+  if (cw.principal) playerTeamId = cw.principal.teamId;
   const ctx = { season, round: 0, rounds, playerTeamId };
   const order = [...cw.teams].sort((a, b) => attractiveness(b) - attractiveness(a));
   for (const t of order) {
@@ -286,6 +305,14 @@ export function finaliseOffseason(cw, { playerTeamId, autoPlayer = false, rounds
   cw.offseason = null;
   cw.inSeasonAttempts = {};
   startSeason(cw, season);
+  return { playerTeamId };
+}
+
+/** The player accepts a job offer in the off-season (before contracts and sponsors are settled). */
+export function acceptJob(cw, teamId) {
+  if (!cw.offseason || !cw.principal) return { ok: false, reason: 'Job moves happen in the off-season.' };
+  const id = takeJob(cw, teamId, cw.offseason.season);
+  return id ? { ok: true, teamId: id } : { ok: false, reason: 'That offer is no longer open.' };
 }
 
 export { expiring as expiringDrivers };

@@ -8,7 +8,8 @@ import { deriveSeed } from '../sim/rng.js';
 import { buildRoundRecord } from '../career/season.js';
 import { standings as computeStandings, champions as computeChampions } from '../career/stats.js';
 import { createCareerWorld, worldView } from '../career/world.js';
-import { startSeason, afterRound, endSeason, finaliseOffseason } from '../career/manager.js';
+import { startSeason, afterRound, endSeason, finaliseOffseason, acceptJob } from '../career/manager.js';
+import { compactCareer } from '../career/archive.js';
 import {
   idbAdapter, memoryAdapter, migrateCareer, exportCareer, importCareer, summarise, SLOTS,
 } from '../store/saves.js';
@@ -51,6 +52,8 @@ export async function init(adapter) {
 }
 
 function teamName(career) {
+  const wt = career.world?.teams.find((t) => t.id === career.playerTeamId);
+  if (wt) return wt.name;
   return career.identity?.name ?? TEAMS.find((t) => t.id === career.playerTeamId)?.name ?? career.playerTeamId;
 }
 
@@ -148,7 +151,9 @@ export function touchWorld() {
 export const calendar = () => DEFAULT_CALENDAR.map((id) => CIRCUITS.find((c) => c.id === id));
 export const teamById = (id) => getWorld().teams.find((t) => t.id === id);
 const ALL_DRIVERS = [...DRIVERS, ...FREE_AGENTS];
-export const driverById = (id) => state.career?.world?.drivers.find((d) => d.id === id) ?? ALL_DRIVERS.find((d) => d.id === id);
+export const driverById = (id) => state.career?.world?.drivers.find((d) => d.id === id)
+  ?? state.career?.world?.retired?.find((d) => d.id === id)
+  ?? ALL_DRIVERS.find((d) => d.id === id) ?? { id, name: id, retired: true };
 export const ROUNDS = DEFAULT_CALENDAR.length;
 /** Context for career actions: completed rounds so far this season. */
 export const careerCtx = () => ({ season: state.career.season, round: state.career.round - 1, rounds: ROUNDS, playerTeamId: state.career.playerTeamId });
@@ -160,8 +165,8 @@ export async function startCareer({ option, teamId, identity, slot }) {
   const world = createCareerWorld(seed, { playerTeamId: teamId, identity });
   startSeason(world, 1);
   state.career = {
-    version: 4, created: new Date().toISOString(), option, playerTeamId: teamId, identity: identity ?? null,
-    seed, season: 1, round: 1, results: [], champions: [], world, phase: 'season',
+    version: 5, created: new Date().toISOString(), option, playerTeamId: teamId, identity: identity ?? null,
+    seed, season: 1, round: 1, results: [], archive: [], champions: [], world, phase: 'season',
   };
   state.career.weekend = newWeekend();
   state.settings.slot = slot ?? firstFreeSlot() ?? 'slot1';
@@ -192,7 +197,8 @@ export function completeRound() {
     const st = computeStandings(c.results, c.season, w.drivers, w.teams);
     const champ = computeChampions(c.results, c.season, w.drivers, w.teams).find((x) => x.season === c.season);
     if (champ) c.champions.push(champ);
-    endSeason(c.world, c.season, st.teams.map((t) => t.id), Object.fromEntries(st.teams.map((t) => [t.id, t.pts])));
+    endSeason(c.world, c.season, st.teams.map((t) => t.id), Object.fromEntries(st.teams.map((t) => [t.id, t.pts])), { championTeam: st.drivers[0]?.teamId });
+    compactCareer(c, w.drivers, w.teams);
     c.phase = 'offseason';
     c.weekend = null;
   } else {
@@ -207,7 +213,8 @@ export function completeRound() {
 export function beginSeason() {
   const c = state.career;
   if (c.phase !== 'offseason') return;
-  finaliseOffseason(c.world, { playerTeamId: c.playerTeamId, autoPlayer: false, rounds: ROUNDS });
+  const r = finaliseOffseason(c.world, { playerTeamId: c.playerTeamId, autoPlayer: false, rounds: ROUNDS });
+  c.playerTeamId = r.playerTeamId;
   c.season += 1;
   c.round = 1;
   c.phase = 'season';
@@ -218,5 +225,13 @@ export function beginSeason() {
 
 export function standings(season = state.career.season) {
   const w = getWorld();
-  return computeStandings(state.career.results, season, w.drivers, w.teams);
+  return computeStandings(state.career.results, season, w.drivers, w.teams, state.career.archive);
+}
+
+/** Take a job offer at another team (off-season only). The career follows the principal. */
+export function takeJobOffer(teamId) {
+  const c = state.career;
+  const r = acceptJob(c.world, teamId);
+  if (r.ok) { c.playerTeamId = r.teamId; touchWorld(); save(); }
+  return r;
 }

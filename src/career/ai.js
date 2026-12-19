@@ -3,7 +3,8 @@
 // Quality varies by each team's management rating: weaker management misjudges value more often.
 import { CIRCUITS, DEFAULT_CALENDAR } from '../data/circuits.js';
 import { rand, gauss, P } from '../sim/rng.js';
-import { quotes, quoteValue, capacity } from './development.js';
+import { quotes, quote, quoteValue, capacity } from './development.js';
+import { researchOpen } from './eras.js';
 import { capHeadroom, capRunRate, RESERVE, upgradeCost, FACILITY_KEYS, PRIZE, OWNER } from './finance.js';
 import { teamDrivers, news } from './world.js';
 import { driverRating, salaryDemand, decideOffer, sign, attractiveness } from './market.js';
@@ -49,6 +50,19 @@ export function aiRound(cw, t, ctx) {
   const target = (t.ledger.spend.dev + avail) * Math.min(1, (round + 9) / rounds);
   let room = Math.min(avail, Math.max(target - t.ledger.spend.dev, t.mgmt >= 75 ? 18 : 9));
   const noise = (100 - t.mgmt) / 80;
+  // The season before new regulations: part of the budget goes into research for next year's
+  // car. Better managers commit more, and earlier.
+  if (researchOpen(cw, season) && round >= 2 && !t.projects.some((p) => p.area === 'future')) {
+    const share = 0.12 + t.mgmt / 400;
+    const planned = (t.ledger.spend.dev + avail) * share;
+    if ((t.ledger.futureSpend ?? 0) < planned) {
+      for (const size of ['major', 'minor']) {
+        const q = quote(t, 'future', size, regs);
+        if (q.cost > room || q.rounds > rounds - round) continue;
+        if (startProject(cw, t.id, 'future', size, ctx).ok) { room -= q.cost; break; }
+      }
+    }
+  }
   let guard = 0;
   while (t.projects.length < capacity(t) && room > 0 && guard++ < 6) {
     const qs = quotes(t, regs).filter((q) => q.cost <= room && !t.projects.some((p) => p.area === q.area));
