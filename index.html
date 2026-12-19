@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="stylesheet" href="src/ui/styles.css">
   <script>
-    try { const s = JSON.parse(localStorage.getItem('slipstream.v1')); if (s && s.settings && s.settings.theme) document.documentElement.dataset.theme = s.settings.theme; } catch (e) {}
+    try { const s = JSON.parse(localStorage.getItem('slipstream.settings')); if (s && s.theme) document.documentElement.dataset.theme = s.theme; } catch (e) {}
   </script>
 </head>
 <body>

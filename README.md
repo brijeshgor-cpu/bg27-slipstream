@@ -12,6 +12,7 @@ npm test          # unit tests
 npm run validate  # simulation validation: 2,400 races + 40 seasons
 npm run validate:career  # 3 × 200-season careers
 npm run e2e       # end-to-end browser test (server running, Playwright installed)
+node tools/make-help-shots.mjs   # refresh the Help guide screenshots (server running), then: node tools/build-sw.js
 ```
 
 - Design, architecture, engine, validation and roadmap: [`docs/DESIGN.md`](docs/DESIGN.md)

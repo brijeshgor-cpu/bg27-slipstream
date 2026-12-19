@@ -254,3 +254,26 @@ label.btn { cursor: pointer; }
 .newsfeed { display: grid; gap: 6px; font-size: 14px; }
 .newsfeed div { padding: 8px 10px; border-radius: 10px; background: var(--surface-2); }
 .newsfeed .me { border-left: 3px solid var(--accent); }
+
+/* Top-bar actions: theme toggle and help */
+.top-actions { display: flex; gap: 6px; flex: none; }
+.icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); cursor: pointer; padding: 0; text-decoration: none; }
+.icon-btn:hover { border-color: var(--faint); }
+.icon-btn[aria-current="page"] { border-color: var(--accent); color: var(--accent); }
+.icon-btn svg { width: 18px; height: 18px; }
+@media (max-width: 380px) { .topbar { gap: 8px; } .brand { letter-spacing: 0.12em; } }
+
+/* Help guide */
+.help-toc { display: flex; flex-wrap: wrap; gap: 8px; }
+.help-toc .chip { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; }
+.help-toc .chip:hover { border-color: var(--accent); }
+.help-sec { scroll-margin-top: calc(70px + env(safe-area-inset-top)); }
+.help-sec p { margin: 0 0 12px; line-height: 1.5; }
+.help-sec h3 { margin: 16px 0 6px; font-size: 15px; }
+.help-shots { display: grid; grid-auto-flow: column; grid-auto-columns: min(72%, 260px); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+.help-shots:has(> :only-child) { grid-auto-flow: row; grid-template-columns: min(72%, 260px); }
+.help-shot { margin: 0; scroll-snap-align: start; }
+.help-shot img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); }
+.help-shot figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+.help-tips { margin: 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }
+.help-tips b { color: var(--text); }

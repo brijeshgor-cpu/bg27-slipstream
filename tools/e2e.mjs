@@ -177,6 +177,23 @@ await p.goto(`${BASE}/index.html#/career`);
 await p.click('[data-act="tab"][data-arg="history"]');
 await p.waitForSelector('text=Your career as principal');
 await shot('27-history');
+// Help guide and the light/dark toggle in the top bar.
+await p.click('a.icon-btn[href="#/help"]');
+await p.waitForSelector('.help-toc');
+await p.click('[data-act="jump"][data-arg="race"]');
+await p.waitForTimeout(600);
+await shot('30-help');
+const themeBefore = await p.evaluate(() => document.documentElement.dataset.theme);
+await p.click('[data-global="theme"]');
+const themeAfter = await p.evaluate(() => document.documentElement.dataset.theme);
+if (themeBefore === themeAfter) errors.push(`THEME toggle did not change ${themeBefore}`);
+await p.reload();
+await p.waitForSelector('.help-toc');
+if (await p.evaluate(() => document.documentElement.dataset.theme) !== themeAfter) errors.push('THEME not kept after reload');
+await shot('31-help-light');
+const broken = await p.evaluate(async () => { for (const i of document.images) i.loading = 'eager'; await new Promise((r) => setTimeout(r, 1500)); return [...document.images].filter((i) => !i.naturalWidth).map((i) => i.src); });
+if (broken.length) errors.push(`HELP images missing: ${broken.join(', ')}`);
+await p.click('[data-global="theme"]');
 // Desktop
 const d = await ctx.newPage(); await d.setViewportSize({ width: 1440, height: 900 });
 d.on('pageerror', (e) => errors.push('DESKTOP ' + e.message));
