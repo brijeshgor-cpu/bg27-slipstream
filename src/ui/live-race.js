@@ -229,10 +229,11 @@ function drawCars(c) {
     const ids = Object.keys(c.drivers).sort((a, b) => (c.players.includes(a) ? 1 : 0) - (c.players.includes(b) ? 1 : 0));
     g.innerHTML = ids.map((id) => {
       const me = c.players.includes(id);
-      return `<g data-car="${id}"><circle class="car ${me ? 'me' : ''}" r="${me ? 5.2 : 4.2}" fill="${esc(c.drivers[id].color)}"/>${me ? `<text class="lbl" x="7" y="-6">${esc(id)}</text>` : ''}</g>`;
+      return `<g data-car="${id}"><g class="lead-mk"><circle class="lead-ring" r="8.5"/><text class="lead-lbl" x="-10" y="-8" text-anchor="end">P1 ${esc(id)}</text></g><circle class="car ${me ? 'me' : ''}" r="${me ? 5.2 : 4.2}" fill="${esc(c.drivers[id].color)}"/>${me ? `<text class="lbl" x="7" y="-6">${esc(id)}</text>` : ''}</g>`;
     }).join('');
     c.markers = Object.fromEntries(ids.map((id) => [id, g.querySelector(`[data-car="${id}"]`)]));
   }
+  let lead = null, leadD = -Infinity;
   for (const id of Object.keys(c.drivers)) {
     const m = c.markers[id];
     const cum = c.cum[id];
@@ -245,10 +246,18 @@ function drawCars(c) {
       while (cum[k] != null && cum[k] <= c.tau) k++;
       d = cum[k] == null ? k - 1 : (k - 1) + (c.tau - cum[k - 1]) / (cum[k] - cum[k - 1]);
     }
+    if (d > leadD) { leadD = d; lead = id; }
     const frac = ((d % 1) + 1) % 1;
     const pt = c.path.getPointAtLength(frac * c.pathLen);
     m.style.display = '';
     m.setAttribute('transform', `translate(${pt.x.toFixed(1)},${pt.y.toFixed(1)})`);
+  }
+  // Race leader (furthest round the track): gold ring and label, drawn on top.
+  if (lead !== c.leadOnMap) {
+    if (c.leadOnMap) c.markers[c.leadOnMap]?.classList.remove('leader');
+    const m = c.markers[lead];
+    if (m) { m.classList.add('leader'); m.parentNode.appendChild(m); }
+    c.leadOnMap = lead;
   }
 }
 
@@ -273,7 +282,7 @@ function buildDom() {
       <section class="section race-panel" data-panel="${c.panel}">
         <div class="seg panel-tabs" role="tablist">${tab('map', 'Track')}${tab('timing', 'Timing')}${tab('feed', 'Radio')}${tab('orders', 'Orders')}</div>
         <div class="rp-box">
-        <div class="rp rp-map">${circuitSvg(c.circuit, { id: 'live-map' })}</div>
+        <div class="rp rp-map"><div class="map-lead" data-maplead></div>${circuitSvg(c.circuit, { id: 'live-map' })}</div>
         <div class="rp rp-timing"><table class="timing">
           <thead><tr><th></th><th>Driver</th><th class="r hide-s">Gap</th><th class="r" title="Gap to the car in front">Int</th><th class="r">Tyre</th><th class="r" title="Laps on these tyres">Age</th></tr></thead><tbody data-timing></tbody></table>
           <p class="muted" style="font-size:12px;margin:8px 6px 4px">Int: gap to the car in front. <span class="hide-s-inline">Gap: behind the leader. </span>Age: laps on the current tyres.</p></div>
@@ -322,6 +331,12 @@ function renderPanels(force) {
 
   // Timing
   const running = snap.cars.filter((x) => x.status === 'running');
+  const ld = running[0];
+  if (ld) {
+    const second = running[1];
+    const mine = c.players.includes(ld.id);
+    q('[data-maplead]').innerHTML = `<span class="ml-k">Leader</span> ${teamDot({ color: c.drivers[ld.id].color })}<b class="${mine ? 'accent' : ''}">${esc(c.drivers[ld.id].name)}</b>${second && snap.lap > 0 ? ` <span class="muted">${second.lapsDown ? `a lap+ clear` : `${second.gap.toFixed(1)}s ahead of ${esc(sur(c, second.id))}`}</span>` : ''}`;
+  }
   const out = snap.cars.filter((x) => x.status !== 'running' && (c.dnfT[x.id] ?? 0) <= c.tau);
   const fl = running.reduce((m, y) => (y.bestLap && (!m || y.bestLap < m.bestLap) ? y : m), null);
   q('[data-timing]').innerHTML = running.map((x, i) => {
