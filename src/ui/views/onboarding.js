@@ -2,12 +2,13 @@ import { TEAMS } from '../../data/teams.js';
 import { DRIVERS } from '../../data/drivers.js';
 import { driverRating } from '../../career/market.js';
 import { APP_VERSION } from '../../version.js';
+import { sponsorChoices, SPONSOR_TIERS, DEAL_STYLES } from '../../career/finance.js';
 import { state, startCareer, loadSlot, firstFreeSlot, deleteSlot } from '../store.js';
 import { esc, teamDot } from '../components.js';
 import { render as renderApp } from '../app.js';
 
 const COLORS = ['#FF1F3D', '#2F6BFF', '#00C2A8', '#E8A317', '#9B5CFF', '#36B24A', '#FF7A1A', '#E6E6E6', '#5AA9E6', '#C21E56'];
-const ui = { option: 'choose', teamId: 'VAL', name: 'Apex Racing', short: 'APX', color: '#FF1F3D', creating: false };
+const ui = { option: 'choose', teamId: 'VAL', name: 'Apex Racing', short: 'APX', color: '#FF1F3D', creating: false, step: 'team', spSeed: 0, sp: {} };
 
 const OPTIONS = {
   new: { title: 'Create a new team', blurb: 'Your name, your colours. You take over the smallest operation on the grid and build from nothing.' },
@@ -58,7 +59,47 @@ function slotPicker() {
     ${firstFreeSlot() ? '' : '<p class="muted" style="font-size:13px">All three slots are in use. Delete one to start another career.</p>'}`;
 }
 
+// ------------------------------------------------------------------ sponsor step
+const NEW_TEAM_REP = 40;
+function startingTeam() {
+  const t = TEAMS.find((x) => x.id === (ui.option === 'new' ? 'TID' : ui.teamId));
+  return ui.option === 'new' ? { ...t, name: ui.name, color: ui.color, reputation: NEW_TEAM_REP } : t;
+}
+const offersFor = (t) => sponsorChoices(ui.spSeed, t.reputation, t.expectation);
+const STYLE = Object.fromEntries(DEAL_STYLES.map((x) => [x.key, x]));
+const chosen = (offers) => Object.keys(SPONSOR_TIERS).map((tier) => offers[tier][ui.sp[tier] ?? 1]);
+
+function sponsorStep() {
+  const t = startingTeam();
+  const offers = offersFor(t);
+  const picks = chosen(offers);
+  const total = picks.reduce((a, o) => a + o.value, 0);
+  const bonus = picks.reduce((a, o) => a + o.bonus, 0);
+  const tierBlock = (tier) => `<section class="section stack sp-tier sp-${tier}">
+      <h3 style="margin:0">${esc(SPONSOR_TIERS[tier].label)}</h3>
+      <div class="choices cols">${offers[tier].map((o, i) => {
+    const st = STYLE[o.style];
+    return `<button class="choice sp-pick style-${o.style}" data-act="pickSp" data-arg="${tier}:${i}" aria-pressed="${(ui.sp[tier] ?? 1) === i}">
+          <span class="row between" style="gap:8px"><span class="t">${esc(o.name)}</span><span class="badge style-badge">${esc(st.label)}</span></span>
+          <span class="sp-money"><b>$${o.value.toFixed(1)}M</b><span class="muted">/yr</span></span>
+          <span class="sp-terms"><span><span class="k">Contract</span><b>${o.years} season${o.years > 1 ? 's' : ''}</b></span><span><span class="k">Target</span><b>P${o.target} or better</b></span><span><span class="k">Bonus</span><b>$${o.bonus.toFixed(1)}M</b></span></span>
+          <span class="d">${esc(st.blurb)}</span>
+        </button>`;
+  }).join('')}</div></section>`;
+  return `<div class="stack" style="max-width:760px;margin:0 auto">
+    <button class="btn small ghost" data-act="backToTeam" style="align-self:flex-start">‹ Team</button>
+    <div><div class="eyebrow">New career · ${esc(t.name)}</div><h1 class="grad">Sign your partners</h1>
+      <p class="muted" style="margin:6px 0 0">Pick one sponsor for each slot. Your car is expected to finish around <b style="color:var(--text)">P${t.expectation}</b>: targets are set against that.</p></div>
+    <div class="notice sp-how">Longer deals pay less but give you security. Short, ambitious deals pay more and add a bonus if you hit the target, but miss it and the sponsor gets unhappy. A slot reopens in the off-season when its contract ends.</div>
+    ${Object.keys(SPONSOR_TIERS).map(tierBlock).join('')}
+    <div class="start-bar"><div class="sp-sum"><span>Partners pay <b class="money-t">$${total.toFixed(1)}M</b> a season</span><span class="muted">+ up to $${bonus.toFixed(1)}M in bonuses</span></div>
+      <button class="btn primary block" data-act="start">Start career with ${esc(t.name)}</button></div>
+    <p class="muted version">Slipstream v${APP_VERSION}</p>
+  </div>`;
+}
+
 export function render() {
+  if (ui.step === 'sponsors' && (ui.creating || !state.slots.some((x) => !x.empty))) return sponsorStep();
   const picker = slotPicker();
   if (picker) {
     return `<div class="stack" style="max-width:760px;margin:0 auto">
@@ -88,7 +129,7 @@ export function render() {
       <button class="choice" data-act="option" data-arg="${k}" aria-pressed="${ui.option === k}">
         <span class="t">${esc(o.title)}</span><span class="d">${esc(o.blurb)}</span></button>`).join('')}</div>
     ${teamList}${identity}
-    <div class="start-bar"><button class="btn primary block" data-act="start">Start career${ui.option === 'new' ? '' : ` with ${esc(TEAMS.find((t) => t.id === ui.teamId)?.name ?? '')}`}</button></div>
+    <div class="start-bar"><button class="btn primary block" data-act="toSponsors">Next: choose sponsors${ui.option === 'new' ? '' : ` for ${esc(TEAMS.find((t) => t.id === ui.teamId)?.name ?? '')}`} ›</button></div>
     <p class="muted version">Slipstream v${APP_VERSION}</p>
   </div>`;
 }
@@ -105,7 +146,16 @@ export const actions = {
   team: (el) => { ui.teamId = el.dataset.arg; },
   color: (el) => { readIdentity(); ui.color = el.dataset.arg; },
   create: (el) => { ui.creating = true; ui.slot = el.dataset.arg ?? null; window.scrollTo(0, 0); },
-  backToSlots: () => { ui.creating = false; window.scrollTo(0, 0); },
+  backToSlots: () => { ui.creating = false; ui.step = 'team'; window.scrollTo(0, 0); },
+  toSponsors: () => {
+    readIdentity();
+    ui.spSeed = (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0;
+    ui.sp = {};
+    ui.step = 'sponsors';
+    window.scrollTo(0, 0);
+  },
+  backToTeam: () => { ui.step = 'team'; window.scrollTo(0, 0); },
+  pickSp: (el) => { const [tier, i] = el.dataset.arg.split(':'); ui.sp[tier] = Number(i); },
   delSlot: (el) => {
     const id = el.dataset.arg;
     const s = state.slots.find((x) => x.id === id);
@@ -120,13 +170,15 @@ export const actions = {
   start: () => {
     readIdentity();
     const identity = ui.option === 'new'
-      ? { name: ui.name, short: ui.short, color: ui.color, philosophy: 'New entrant', reputation: 40 }
+      ? { name: ui.name, short: ui.short, color: ui.color, philosophy: 'New entrant', reputation: NEW_TEAM_REP }
       : null;
     const slot = ui.slot && state.slots.find((x) => x.id === ui.slot)?.empty ? ui.slot : firstFreeSlot();
     if (!slot) { alert('All three save slots are in use. Delete one first.'); return false; }
-    startCareer({ option: ui.option, teamId: ui.option === 'new' ? 'TID' : ui.teamId, identity, slot }).then(() => {
+    const sponsors = ui.step === 'sponsors' ? chosen(offersFor(startingTeam())) : null;
+    startCareer({ option: ui.option, teamId: ui.option === 'new' ? 'TID' : ui.teamId, identity, slot, sponsors }).then(() => {
       ui.slot = null;
       ui.creating = false;
+      ui.step = 'team';
       location.hash = '#/home';
       renderApp();
     });

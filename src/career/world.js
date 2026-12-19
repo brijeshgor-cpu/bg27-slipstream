@@ -17,7 +17,7 @@ export const WORLD_VERSION = 2;
 
 const lvl = (x) => Math.max(1, Math.min(5, Math.round((x - 58) / 8)));
 
-export function createCareerWorld(seed, { playerTeamId = null, identity = null, principal = true } = {}) {
+export function createCareerWorld(seed, { playerTeamId = null, identity = null, principal = true, sponsors = null } = {}) {
   const s = deriveSeed(seed, 900);
   let k = 1;
   const teams = TEAMS.map((t, i) => {
@@ -49,6 +49,10 @@ export function createCareerWorld(seed, { playerTeamId = null, identity = null, 
       o.target = t.expectation; o.years = 1 + (sp % 3);
       return o;
     });
+    // The player's own picks from the new-career sponsor offers replace the defaults.
+    if (t.id === playerTeamId && sponsors?.length) {
+      t.sponsors = sponsors.map((o) => ({ id: `SP${sp++}`, name: o.name, tier: o.tier, value: o.value, target: o.target, bonus: o.bonus, years: o.years, satisfaction: 60 }));
+    }
   }
   const drivers = [...DRIVERS, ...FREE_AGENTS].map((d, i) => {
     const out = { ...d, morale: 62, baseConfidence: d.confidence };

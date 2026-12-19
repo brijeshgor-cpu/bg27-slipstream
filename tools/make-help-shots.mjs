@@ -23,10 +23,16 @@ const shot = async (name, sel) => {
 await p.goto(`${BASE}/index.html`);
 await p.evaluate(() => localStorage.setItem('slipstream.settings', JSON.stringify({ theme: 'dark', coachOff: true })));
 await p.reload();
-await p.waitForSelector('[data-act="start"]');
+await p.waitForSelector('[data-act="toSponsors"]');
 await p.click('[data-act="option"][data-arg="new"]');
 await p.fill('#tname', 'Apex Racing');
 await shot('start');
+await p.click('[data-act="toSponsors"]');
+await p.waitForSelector('[data-act="pickSp"]');
+await p.click('[data-act="pickSp"][data-arg="title:2"]');
+await p.evaluate(() => window.scrollTo(0, document.querySelector('.sp-tier').getBoundingClientRect().top + window.scrollY - 70));
+await p.waitForTimeout(150);
+await shot('sponsors');
 await p.click('[data-act="start"]');
 await p.waitForSelector('.nav');
 await shot('home');

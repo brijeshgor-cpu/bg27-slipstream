@@ -6,10 +6,11 @@ const shot = (file, alt) => `<figure class="help-shot"><img src="help/${file}.jp
 
 const SECTIONS = [
   {
-    id: 'start', short: 'Start', title: 'Getting started', shots: [['start', 'Create a team or take over an existing one'], ['home', 'Home: your next race and what needs attention']],
+    id: 'start', short: 'Start', title: 'Getting started', shots: [['start', 'Create a team or take over an existing one'], ['sponsors', 'Sign a sponsor for each partner slot: long, steady or high-stakes deals'], ['home', 'Home: your next race and what needs attention']],
     body: `<p>You are the team principal. You don't drive: you choose how the weekend is run, what the factory builds, who drives and how the money is spent. The season is 24 rounds, with some sprint weekends.</p>`,
     tips: [
       'Start with a <b>new team</b> to learn the game with low expectations. A top team\'s board expects wins from day one.',
+      'Next you sign three <b>sponsors</b>. Long-term deals pay less with easy targets; high-stakes deals pay the most for one season and set a target above your car\'s level. A missed target upsets the sponsor.',
       '<b>Home</b> lists everything waiting for you: the next race, decisions, contract news and board mood. Check it between rounds.',
       'The game saves itself after every action. It works offline once it is on your home screen.',
     ],

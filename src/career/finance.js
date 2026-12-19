@@ -95,6 +95,43 @@ export function sponsorOffer(seed, k, tier, reputation, expectedPos) {
   };
 }
 
+/**
+ * Deal styles offered when a career starts: longer deals pay less per year but set easier
+ * targets; short deals pay more, want more and end sooner (the slot reopens next off-season).
+ */
+export const DEAL_STYLES = [
+  { key: 'loyal', label: 'Long-term', blurb: 'Lower pay, easy target, secure for 3 seasons', years: 3, pay: 0.86, target: 2, bonus: 0.15 },
+  { key: 'steady', label: 'Steady', blurb: 'Fair pay and a target you should reach', years: 2, pay: 1.0, target: 1, bonus: 0.2 },
+  { key: 'ambitious', label: 'Ambitious', blurb: 'More money, but they expect you to beat your car', years: 2, pay: 1.14, target: 0, bonus: 0.3 },
+  { key: 'gamble', label: 'High stakes', blurb: 'Top money for one season and a big bonus, if you overachieve', years: 1, pay: 1.32, target: -1, bonus: 0.45 },
+];
+
+/**
+ * A range of offers per partner slot for a new career: one per deal style, different brands.
+ * Targets are set around the expected position, kept inside P1-P10 so the four deals differ.
+ */
+export function sponsorChoices(seed, reputation, expectedPos) {
+  const out = {};
+  const used = new Set();
+  let k = 1;
+  for (const tier of Object.keys(SPONSOR_TIERS)) {
+    const base = SPONSOR_TIERS[tier].scale * (Math.max(30, reputation) / 100) ** 2;
+    out[tier] = DEAL_STYLES.map((st, i) => {
+      let name = sponsorName(seed, k);
+      for (let guard = 0; used.has(name.split(' ')[0]) && guard < 200; guard++) name = sponsorName(seed, ++k);
+      used.add(name.split(' ')[0]);
+      const n = k++;
+      const value = r1(base * st.pay * (0.94 + rand(seed, P.SPONSOR, n, 2) * 0.12));
+      return {
+        id: `NEW-${tier}-${i}`, name, tier, style: st.key, value,
+        target: Math.max(1, Math.min(10, Math.round(Math.max(2, Math.min(8, expectedPos)) + st.target))),
+        bonus: r1(value * st.bonus), years: st.years, satisfaction: 60,
+      };
+    });
+  }
+  return out;
+}
+
 /** Bonuses for sponsors whose target was met; satisfaction drives renewal. */
 export function settleSponsors(team, pos) {
   const out = [];

@@ -160,9 +160,9 @@ export const careerCtx = () => ({ season: state.career.season, round: state.care
 export const playerTeam = () => (state.career ? teamById(state.career.playerTeamId) : null);
 export const currentCircuit = () => calendar()[(state.career.round - 1) % calendar().length];
 
-export async function startCareer({ option, teamId, identity, slot }) {
+export async function startCareer({ option, teamId, identity, slot, sponsors = null }) {
   const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0;
-  const world = createCareerWorld(seed, { playerTeamId: teamId, identity });
+  const world = createCareerWorld(seed, { playerTeamId: teamId, identity, sponsors });
   startSeason(world, 1);
   state.career = {
     version: 5, created: new Date().toISOString(), option, playerTeamId: teamId, identity: identity ?? null,
