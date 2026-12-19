@@ -31,7 +31,7 @@ const SECTIONS = [
   },
   {
     id: 'race', short: 'Live race', title: 'Running the race', shots: [['live', 'Live race: track map and timing'], ['live-controls', 'Driver controls: pace, pit plan, tyres, Box']],
-    body: `<p>The race plays out live on the track map. The <b>bar at the top</b> stays in view as you scroll: lap count, speed buttons (pause, 1× to 10×), <b>Next event</b> to fast-forward to the next thing that matters, <b>Finish</b> (simulate to the end), and the latest race message (tap it to see them all). Below it, one panel switches between <b>Track</b>, <b>Timing</b> and <b>Messages</b>, and your two driver cards sit underneath, so everything fits on one screen.</p>
+    body: `<p>The race plays out live and fits one phone screen. The <b>bar at the top</b> has the lap count and one strip of controls: pause (❚❚), 1× to 10× (5× is the default), <b>Next</b> to fast-forward to the next thing that matters, and <b>End</b> to simulate to the finish. Under it is the latest race message (tap it to see them all) and the weather. Your two <b>driver cards</b> come next, then one panel that switches between <b>Track</b>, <b>Timing</b>, <b>Radio</b> (all messages) and <b>Orders</b> (team orders).</p>
       <p>Each <b>driver card</b> says in plain words how far you are from the cars ahead and behind, whether the gap is closing, how much tyre life is used, and when the next stop is planned.</p>`,
     tips: [
       '<b>Pace modes:</b> Push is faster but wears the tyres, Normal is race pace, Save tyres stretches a stint, Auto lets the engineer decide.',

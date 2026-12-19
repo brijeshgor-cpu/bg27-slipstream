@@ -771,3 +771,64 @@ main > .stack > div:first-child > h1:not(.grad)::after { content: ""; display: b
 
 /* Footer on every page: version and release date */
 .app-foot { text-align: center; font-size: 12px; color: var(--muted); padding: 14px 16px 6px; font-variant-numeric: tabular-nums; }
+
+/* ================================================================ Race fits one screen (v1.13) */
+main:has(.race-screen) { padding-top: 10px; padding-bottom: 8px; }
+.shell:has(.race-screen) .app-foot { display: none; }
+.race-page .race-screen { gap: 8px; }
+.race-hud { padding: 7px 10px; gap: 5px; }
+.race-hud .hud-row { gap: 8px; }
+.race-hud .lap { font-size: 20px; }
+.race-hud .speed { min-width: 0; flex: 1; display: flex; justify-content: flex-end; }
+.race-hud .speed .seg { max-width: 100%; }
+.race-hud .speed .seg button { min-height: 30px; padding: 0 7px; font-size: 13px; }
+.race-hud .speed .seg .sp-next, .race-hud .speed .seg .sp-end { font-weight: 700; }
+.race-hud .speed .seg .sp-next[aria-pressed="true"] { background: var(--col-car); color: #fff; box-shadow: none; }
+.race-hud .speed .seg .sp-end[aria-pressed="true"] { background: var(--sec-weekend); color: #fff; box-shadow: none; }
+.race-hud .hud-row2 { align-items: center; border-top: 1px solid var(--line); padding-top: 4px; }
+.race-hud .hud-row2 .ticker { flex: 1; min-width: 0; border-top: 0; padding-top: 0; min-height: 20px; }
+.race-hud .ticker .ev:not(:has(.actions)) > span:last-child { -webkit-line-clamp: 1; }
+.race-main { gap: 8px; }
+.driver-cards { gap: 8px; }
+.dc { padding: 7px 10px; gap: 5px; }
+.dc-head { gap: 8px; }
+.dc-head .p { font-size: 22px; }
+.dc-head .nm { flex-direction: row; align-items: baseline; gap: 6px; }
+.dc-head .nm b { font-size: 16px; }
+.dc-head .nm .muted { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.dc-gain { font-size: 12px; font-weight: 800; flex: none; }
+.dc-tyre-mini { grid-template-columns: auto auto auto auto; gap: 0 5px; }
+.dc .dc-rel { grid-template-columns: 1fr 1fr; gap: 8px; font-size: 13px; }
+.dc .dc-k { width: auto; margin-right: 4px; font-size: 11px; }
+.dc-pace button, .dc-pit .btn.small, .dc-box .seg button { min-height: 28px; }
+.dc-pace button { font-size: 12.5px; }
+.race-panel { padding: 6px; gap: 5px; }
+.panel-tabs button { min-height: 28px; font-size: 12.5px; padding: 0 4px; }
+.rp-box { height: clamp(130px, 26vh, 230px); }
+.rp-box .rp-map { height: 100%; } .rp-box .rp-map svg { height: 100%; }
+.rp-box .rp-timing, .rp-box .rp-feed, .rp-box .rp-orders { height: 100%; }
+.race-panel[data-panel="orders"] .rp-orders { display: block; overflow-y: auto; }
+.rp-orders .team-orders { padding: 8px 6px; display: grid; gap: 10px; }
+.rp-orders .team-orders .seg { width: 100%; }
+.rp-orders .team-orders .seg button { flex: 1; min-height: 34px; }
+.rp-orders p { margin: 0; font-size: 13px; }
+@media (min-width: 1000px) { .rp-box { height: 420px; } .rp-box .rp-map svg { height: 100%; } }
+@media (max-width: 370px) { .race-hud .speed .seg button { padding: 0 5px; font-size: 12px; } .dc .dc-rel { font-size: 12px; } }
+/* tighter pass */
+.race-hud { gap: 4px; padding: 6px 10px; }
+.race-hud .hud-lap { flex-direction: row; align-items: baseline; gap: 4px; position: relative; padding-bottom: 5px; }
+.race-hud .hud-lap .eyebrow { margin: 0; }
+.race-hud .hud-lap .lap-prog { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; }
+.race-hud .speed .seg, .race-screen .dc .seg, .race-screen .panel-tabs { padding: 2px; gap: 2px; }
+.race-hud .speed .seg button { min-height: 28px; padding: 0 6px; font-size: 12.5px; }
+.race-screen .dc-pace button, .race-screen .dc-pit .btn.small, .race-screen .dc-box .seg button, .race-screen .panel-tabs button { min-height: 26px; }
+.race-screen .dc-pit .nudge { min-width: 26px; padding: 0 6px; }
+.dc-gap { border-radius: 5px; padding: 0 4px; color: #fff; }
+.dc-gap.atk { background: var(--good); } .dc-gap.def { background: var(--bad); }
+/* slimmer bottom menu while racing (phones) */
+@media (max-width: 959px) {
+  .shell:has(.race-screen) { --nav-h: 50px; }
+  .shell:has(.race-screen) .nav a { gap: 1px; font-size: 10px; }
+  .shell:has(.race-screen) .nav svg { width: 20px; height: 20px; }
+}
+@media (max-width: 370px) { .race-hud .speed .seg button { padding: 0 4px; font-size: 11.5px; } }

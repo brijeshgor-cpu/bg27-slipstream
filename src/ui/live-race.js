@@ -6,6 +6,7 @@ import { esc, tyre, circuitSvg, lapTime, teamDot } from './components.js';
 import { COMPOUNDS } from '../sim/regulations.js';
 
 const SPEEDS = [['Pause', 0], ['1×', 1], ['2×', 2], ['5×', 5], ['10×', 10]];
+const DEFAULT_SPEED = 5;
 const NEXT_EVENT_SPEED = 40;
 let ctl = null;
 
@@ -38,7 +39,7 @@ export function unmount() {
 
 function createController(opts) {
   const c = {
-    key: opts.key, snaps: [], cum: {}, latest: -1, tau: 0, speed: 1, prevSpeed: 1, pending: false,
+    key: opts.key, snaps: [], cum: {}, latest: -1, tau: 0, speed: DEFAULT_SPEED, prevSpeed: DEFAULT_SPEED, pending: false,
     events: [], shown: -1, flushed: 0, result: null, done: false, skip: false, nextEvent: false,
     pendingPit: {}, log: { positions: {}, laps: {}, events: [] }, players: [], dnfT: {},
     circuit: opts.circuit, rate: opts.circuit.baseLap / 20, teamOrder: null,
@@ -210,6 +211,7 @@ function renderTicker(c, fresh = false) {
   const list = c.events.slice(0, c.flushed).filter((e) => tickerWorthy(c, e)).slice(-1);
   if (!list.length) { el.innerHTML = '<div class="ev muted"><span class="l"></span><span class="m">News from the race appears here.</span></div>'; return; }
   el.innerHTML = list.map((e, i) => eventHtml(c, e).replace('class="ev ', `class="ev ${i ? 'old ' : ''}${!i && fresh && (involvesMe(c, e) || BIG.includes(e.type)) ? 'hot ' : ''}`)).join('');
+  fitPanel(c);
 }
 
 // ------------------------------------------------------------------ Map
@@ -263,19 +265,21 @@ function buildDom() {
         <div class="hud-lap"><span class="eyebrow">Lap</span><span class="lap" data-lap>—</span><span class="lap-prog"><i data-lapbar></i></span></div>
         <div class="speed" data-speed></div>
       </div>
-      <div class="hud-row hud-row2"><div class="row" style="gap:6px" data-hudbtns></div><div data-weather class="hud-weather"></div></div>
       <div data-flag></div>
-      <div class="ticker" data-ticker data-live="panel" data-arg="feed" aria-live="polite" title="Tap to see all race messages"></div>
+      <div class="hud-row hud-row2"><div class="ticker" data-ticker data-live="panel" data-arg="feed" aria-live="polite" title="Tap to see all race messages"></div><div data-weather class="hud-weather"></div></div>
     </section>
     <div class="race-main">
       <div class="stack driver-cards" data-drivers></div>
       <section class="section race-panel" data-panel="${c.panel}">
-        <div class="seg panel-tabs" role="tablist">${tab('map', 'Track')}${tab('timing', 'Timing')}${tab('feed', 'Messages')}</div>
+        <div class="seg panel-tabs" role="tablist">${tab('map', 'Track')}${tab('timing', 'Timing')}${tab('feed', 'Radio')}${tab('orders', 'Orders')}</div>
+        <div class="rp-box">
         <div class="rp rp-map">${circuitSvg(c.circuit, { id: 'live-map' })}</div>
         <div class="rp rp-timing"><table class="timing">
           <thead><tr><th></th><th>Driver</th><th class="r hide-s">Gap</th><th class="r" title="Gap to the car in front">Int</th><th class="r">Tyre</th><th class="r" title="Laps on these tyres">Age</th></tr></thead><tbody data-timing></tbody></table>
           <p class="muted" style="font-size:12px;margin:8px 6px 4px">Int: gap to the car in front. <span class="hide-s-inline">Gap: behind the leader. </span>Age: laps on the current tyres.</p></div>
         <div class="rp rp-feed"><div class="feed" data-feed></div></div>
+        <div class="rp rp-orders" data-orders></div>
+        </div>
       </section>
     </div>
   </div>`;
@@ -283,6 +287,7 @@ function buildDom() {
   const feed = c.host.querySelector('[data-feed]');
   feed.innerHTML = c.events.slice(0, c.flushed).filter((e) => !e.minor || c.players.includes(e.car)).reverse().map((e) => eventHtml(c, e)).join('');
   c.host.addEventListener('click', onClick);
+  if (!c.onResize) { c.onResize = () => fitPanel(c); window.addEventListener('resize', c.onResize); }
   renderTicker(c);
   renderPanels(true);
 }
@@ -313,9 +318,7 @@ function renderPanels(force) {
 
   q('[data-speed]').innerHTML = c.done
     ? '<button class="btn primary" data-live="results">View results</button>'
-    : `<div class="seg">${SPEEDS.map(([l, v]) => `<button data-live="speed" data-arg="${v}" aria-pressed="${!c.nextEvent && !c.skip && c.speed === v}" class="${v === 0 ? 'on-accent' : ''}">${l}</button>`).join('')}</div>`;
-  q('[data-hudbtns]').innerHTML = c.done ? '' : `<button class="btn small" data-live="next" aria-pressed="${c.nextEvent}" title="Fast-forward to the next thing that matters">Next event ⏭</button>
-       <button class="btn small ghost" data-live="skip" title="Simulate to the end">Finish</button>`;
+    : `<div class="seg">${SPEEDS.map(([l, v]) => `<button data-live="speed" data-arg="${v}" aria-pressed="${!c.nextEvent && !c.skip && c.speed === v}" class="${v === 0 ? 'on-accent' : ''}" ${v === 0 ? 'aria-label="Pause" title="Pause"' : ''}>${v === 0 ? '❚❚' : l}</button>`).join('')}<button data-live="next" class="sp-next" aria-pressed="${c.nextEvent}" title="Fast-forward to the next thing that matters">Next</button><button data-live="skip" class="sp-end" aria-pressed="${c.skip}" title="Simulate to the end of the race">End</button></div>`;
 
   // Timing
   const running = snap.cars.filter((x) => x.status === 'running');
@@ -337,7 +340,11 @@ function renderPanels(force) {
   const cards = q('[data-drivers]');
   if (force || !cards.dataset.lap || cards.dataset.lap !== String(c.shown)) {
     cards.dataset.lap = String(c.shown);
-    cards.innerHTML = c.players.map((id) => driverCard(c, snap, id)).join('') + teamOrdersCard(c, snap);
+    cards.innerHTML = c.players.map((id) => driverCard(c, snap, id)).join('');
+    q('[data-orders]').innerHTML = teamOrdersCard(c, snap);
+    const o = snap.teamOrders?.[c.drivers[c.players[0]]?.teamId] ?? null;
+    q('[data-live="panel"][data-arg="orders"]').textContent = o ? `Orders: ${o === 'hold' ? 'Hold' : 'Swap'}` : 'Orders';
+    fitPanel(c);
   }
 }
 
@@ -382,11 +389,14 @@ function driverCard(c, snap, id) {
     if (!neutral && Math.abs(g.change) >= 0.1) {
       const closing = g.change < 0;
       trend = isAhead
-        ? (closing ? ` <span class="good-t">▼${Math.abs(g.change).toFixed(1)}s/lap</span>` : ` <span class="bad-t">▲${g.change.toFixed(1)}s/lap</span>`)
-        : (closing ? ` <span class="bad-t">▼${Math.abs(g.change).toFixed(1)}s/lap</span>` : ` <span class="good-t">▲${g.change.toFixed(1)}s/lap</span>`);
+        ? (closing ? ` <span title="Change per lap" class="good-t">▼${Math.abs(g.change).toFixed(1)}</span>` : ` <span title="Change per lap" class="bad-t">▲${g.change.toFixed(1)}</span>`)
+        : (closing ? ` <span title="Change per lap" class="bad-t">▼${Math.abs(g.change).toFixed(1)}</span>` : ` <span title="Change per lap" class="good-t">▲${g.change.toFixed(1)}</span>`);
     }
-    const close = g.now < 1 && !neutral ? (isAhead ? ' <b class="dc-flag good">ATTACK</b>' : ' <b class="dc-flag bad">DEFEND</b>') : '';
-    return `<b>${esc(sur(c, other.id))}</b> <span class="muted">P${other.pos}</span> <b class="num">${g.now.toFixed(1)}s</b>${trend}${close}`;
+    const close = g.now < 1 && !neutral;
+    const gap = close
+      ? `<b class="num dc-gap ${isAhead ? 'atk' : 'def'}" title="${isAhead ? 'Within 1s: attack' : 'Within 1s: defend'}">${g.now.toFixed(1)}s</b>`
+      : `<b class="num">${g.now.toFixed(1)}s</b>`;
+    return `<b>${esc(sur(c, other.id))}</b> ${gap}${trend}`;
   };
   const wcls = wear > 1 ? 'bad' : wear > 0.75 ? 'warn' : 'good';
   const toGo = nextLap ? Math.max(0, nextLap - snap.lap) : 0;
@@ -406,15 +416,15 @@ function driverCard(c, snap, id) {
     : nextLap ? `<span class="muted">Pit</span><button class="btn small nudge" data-live="plan" data-driver="${id}" data-arg="-1" aria-label="Pit a lap earlier">‹</button><b class="num" title="${toGo} laps to go">L${nextLap}</b><button class="btn small nudge" data-live="plan" data-driver="${id}" data-arg="1" aria-label="Pit a lap later">›</button>${x.nextStop.compound ? tyre(x.nextStop.compound) : ''}` : '<span class="muted">No stop planned</span>';
   return `<section class="section driver-card dc" style="--team:${esc(d.color)}">
     <div class="dc-head"><span class="p">P${x.pos}</span>
-      <span class="nm"><b>${esc(d.name)}</b><span class="muted">${x.grid ? `from P${x.grid} · ` : ''}${lapTime(x.lastLap || null)}</span></span>
+      <span class="nm"><b title="${esc(d.name)}">${esc(sur(c, id))}</b>${x.grid && x.grid !== x.pos ? `<span class="dc-gain ${x.grid > x.pos ? 'good-t' : 'bad-t'}" title="Started P${x.grid}">${x.grid > x.pos ? '▲' : '▼'}${Math.abs(x.grid - x.pos)}</span>` : ''}<span class="muted" title="Last lap">${lapTime(x.lastLap || null)}</span></span>
       <span class="dc-tyre-mini" title="${COMPOUNDS[x.compound].name}, ${x.tyreAge} laps old, ${Math.round(wear * 100)}% of tyre life used">${tyre(x.compound)}<span class="age">${x.tyreAge}L</span>
         <span class="wbar ${wcls}"><i style="width:${Math.min(100, wear * 100)}%"></i></span><b class="${wcls}-t">${Math.round(wear * 100)}%</b></span></div>
     ${wear > 1 ? '<div class="dc-alert">Tyres past their best: pit soon</div>' : ''}
     <div class="dc-rel">
-      <div><span class="dc-k ahead">Ahead</span>${rel(ahead, true)}</div>
-      <div><span class="dc-k behind">Behind</span>${rel(behind, false)}</div>
+      <div><span class="dc-k ahead" title="Car ahead">▲</span>${rel(ahead, true)}</div>
+      <div><span class="dc-k behind" title="Car behind">▼</span>${rel(behind, false)}</div>
     </div>
-    <div class="seg dc-pace">${[['auto', 'Auto'], ['push', 'Push'], ['balanced', 'Normal'], ['conserve', 'Save tyres']].map(([m, l]) => `<button class="mode-${m}" data-live="mode" data-driver="${id}" data-arg="${m}" aria-pressed="${cmdMode === m}" title="${MODE_HELP[m]}">${l}</button>`).join('')}</div>
+    <div class="seg dc-pace">${[['auto', 'Auto'], ['push', 'Push'], ['balanced', 'Normal'], ['conserve', 'Save']].map(([m, l]) => `<button class="mode-${m}" data-live="mode" data-driver="${id}" data-arg="${m}" aria-pressed="${cmdMode === m}" title="${MODE_HELP[m]}">${l}</button>`).join('')}</div>
     ${scRow}
     <div class="dc-pit">
       <span class="pl">${pitInfo}</span>
@@ -426,8 +436,21 @@ function driverCard(c, snap, id) {
 
 function teamOrdersCard(c, snap) {
   const o = snap.teamOrders?.[c.drivers[c.players[0]]?.teamId] ?? null;
-  return `<section class="section row between team-orders"><span class="muted" style="font-size:13px" title="Free: both race. Hold: keep positions. Swap: let the faster car by.">Team orders</span>
-    <div class="seg">${[[null, 'Free'], ['hold', 'Hold'], ['swap', 'Swap']].map(([v, l]) => `<button data-live="order" data-arg="${v ?? ''}" aria-pressed="${(o ?? null) === v}">${l}</button>`).join('')}</div></section>`;
+  return `<div class="team-orders"><div class="seg">${[[null, 'Free'], ['hold', 'Hold'], ['swap', 'Swap']].map(([v, l]) => `<button data-live="order" data-arg="${v ?? ''}" aria-pressed="${(o ?? null) === v}">${l}</button>`).join('')}</div>
+    <p class="muted"><b>Free:</b> both drivers race each other. <b>Hold:</b> keep the current order. <b>Swap:</b> the car behind is let through when it is faster.</p></div>`;
+}
+
+/** Phone and tablet: size the Track/Timing/Radio panel to the space left, so the race fits one screen. */
+function fitPanel(c) {
+  const panel = c.host?.querySelector('.race-panel');
+  if (!panel) return;
+  const box = panel.querySelector('.rp-box');
+  if (window.innerWidth >= 1000) { box.style.height = ''; return; }
+  const nav = document.querySelector('.nav');
+  const navH = nav && getComputedStyle(nav).position === 'fixed' ? nav.getBoundingClientRect().height : 0;
+  const top = box.getBoundingClientRect().top + window.scrollY;
+  const h = Math.floor(window.innerHeight - navH - top - 16);
+  box.style.height = `${Math.max(110, h)}px`;
 }
 
 function handled(c, el) {
@@ -460,7 +483,7 @@ function onClick(ev) {
     return;
   }
   if (act === 'speed') { c.speed = Number(el.dataset.arg); c.nextEvent = false; c.skip = false; }
-  else if (act === 'next') { c.nextEvent = true; c.speed = c.speed || c.prevSpeed || 1; }
+  else if (act === 'next') { c.nextEvent = true; c.speed = c.speed || c.prevSpeed || DEFAULT_SPEED; }
   else if (act === 'skip') { c.skip = true; c.nextEvent = false; requestStep(c); }
   else if (act === 'results') { ctl.opts.onFinish(c.result, c.log); return; }
   else if (act === 'mode') {
@@ -474,8 +497,8 @@ function onClick(ev) {
     const compound = act === 'accept' ? el.dataset.arg : (c.pitChoice?.[id] ?? (snap.wetness > 0.25 ? 'I' : x.compound === 'H' ? 'M' : 'H'));
     c.pendingPit[id] = { compound, lap: c.latest + 1 };
     send(c, id, { pitThisLap: true, nextCompound: compound });
-    if (act === 'accept') { handled(c, el); if (c.speed === 0) c.speed = c.prevSpeed || 1; }
-  } else if (act === 'dismiss') { handled(c, el); if (c.speed === 0) c.speed = c.prevSpeed || 1; renderPanels(true); return; }
+    if (act === 'accept') { handled(c, el); if (c.speed === 0) c.speed = c.prevSpeed || DEFAULT_SPEED; }
+  } else if (act === 'dismiss') { handled(c, el); if (c.speed === 0) c.speed = c.prevSpeed || DEFAULT_SPEED; renderPanels(true); return; }
   else if (act === 'plan') {
     const snap = c.snaps[c.latest];
     const x = snap.cars.find((y) => y.id === id);
