@@ -9,9 +9,11 @@ import {
 import { COMPOUNDS } from '../../sim/regulations.js';
 import { strategyReplay } from '../../sim/counterfactual.js';
 import * as live from '../live-race.js';
+import * as qlive from '../quali-live.js';
 import { navigate, renderMain } from '../app.js';
+import { coach } from '../coach.js';
 
-const ui = { programme: 'balanced' };
+const ui = { programme: 'balanced', qLive: null };
 const STEP_LABEL = { FP1: 'FP1', FP2: 'FP2', FP3: 'FP3', SQ: 'SQ', SBRIEF: 'Brief', SPRINT: 'Sprint', SPOST: 'Res', Q: 'Quali', BRIEFING: 'Brief', RACE: 'Race', POST: 'Result' };
 const STAGE_KIND = { SQ: 'sprint', SBRIEF: 'sprint', SPRINT: 'sprint', SPOST: 'sprint', Q: 'gp', BRIEFING: 'gp', RACE: 'gp', POST: 'gp' };
 const QSTAGE = { gp: 'Q', sprint: 'SQ' };
@@ -64,6 +66,20 @@ export function render() {
 export function mount(root) {
   if (!ws()) return;
   const stage = displayStage();
+  const qhost = root.querySelector('#ql-root');
+  // A new stage (or live qualifying) starts at the top of the page.
+  const view = `${ws().round}-${stage}-${qhost ? 'live' : ''}`;
+  if (ui.lastView !== view) { ui.lastView = view; window.scrollTo(0, 0); }
+  if (qhost) {
+    const kind = ui.qLive.kind;
+    const w = ws();
+    qlive.play(qhost, {
+      q: w[KINDS[kind].quali], players: playersOf(), label: KINDS[kind].qLabel,
+      seedKey: `${state.career.season}-${w.round}-${kind}`, waves: kind === 'sprint' ? 1 : 2,
+      onDone: () => { ui.qLive = null; renderMain(); },
+    });
+    return;
+  }
   if (stage !== 'RACE' && stage !== 'SPRINT') return;
   const kind = kindOf(stage);
   const w = ws();
@@ -76,6 +92,7 @@ export function mount(root) {
     key: `${state.settings.slot}-${state.career.season}-${w.round}-${kind}`,
     makeConfig: () => raceConfig(ws(), W(), C(), chosenOptions(kind), { autoEngineer }, kind),
     circuit: C(), world: W(), playerTeamId: myTeam(), settings: state.settings, resume, kind,
+    coachHtml: coach('race', 'Watching the race', 'The <b>bar at the top</b> stays in view: lap count, speed and the latest news. Use <b>Pause</b> or 1×–10× to set the speed. <b>Next event</b> fast-forwards to the next thing that matters, and <b>Finish race</b> simulates to the end. Each <b>driver card</b> shows the gap to the cars around them, tyre wear and the pit plan. <b>Push</b> is faster but wears tyres, <b>Conserve</b> makes them last, and <b>Box</b> pits at the end of the lap. Below that is the full timing list.'),
     onProgress: (p) => { const cur = ws(); if (cur.live?.kind === kind) { Object.assign(cur.live, p); save(); } },
     onFinish: (result, log) => {
       const cur = ws();
@@ -85,7 +102,9 @@ export function mount(root) {
     },
   });
 }
-export function unmount() { live.unmount(); }
+export function unmount() { live.unmount(); qlive.stop(); }
+
+const playersOf = () => { const q = ws()[KINDS[ui.qLive.kind].quali]; return q.times.filter((t) => t.teamId === myTeam()).map((t) => t.id); };
 
 // ------------------------------------------------------------------ Practice
 function practiceView() {
@@ -95,6 +114,8 @@ function practiceView() {
   const wet = w.practiceWet[idx];
   const last = w.practice[idx - 1];
   return `
+    ${last ? '' : coach('practice', 'How practice works', `Pick a <b>programme</b> and press <b>Run ${name}</b>. Your drivers don't race here: each session teaches the engineers about the car and the tyres. Set-up work makes the car faster for the whole weekend, so it's a safe first choice. After each session, a summary shows where you stand and what to run next.`)}
+    ${last ? learnedCard(last, name) : ''}
     <section class="section stack">
       <div class="row between"><h2 style="margin:0">${name}: choose the programme</h2>
         ${wet ? `<span class="badge warn">${ICONS.rain} Wet session · less to learn</span>` : '<span class="badge">Dry</span>'}</div>
@@ -111,18 +132,67 @@ function practiceView() {
     ${last ? practiceResults(last) : `<div class="notice">Engineers handle detailed set-up. Your call is where to spend track time: set-up work makes the car quicker all weekend; long runs and tyre comparisons sharpen race strategy and rival intelligence.</div>`}`;
 }
 
+// Plain-language reading of the latest practice insights.
+export function pacePicture(ins) {
+  const me = myTeam();
+  const n = ins.teams.length;
+  const raceRank = ins.teams.findIndex((t) => t.teamId === me) + 1;
+  const byQ = [...ins.teams].sort((a, b) => a.quali - b.quali);
+  const qRank = byQ.findIndex((t) => t.teamId === me) + 1;
+  const mine = ins.teams.find((t) => t.teamId === me);
+  return { n, raceRank, qRank, raceGap: mine.race, qGap: mine.quali, gridFrom: qRank * 2 - 1, gridTo: qRank * 2 };
+}
+
+const ord = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 >= 11 && n % 100 <= 13) ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
+
+function nextProgramme(k) {
+  if (k.setup < 0.6) return ['setup', 'the car is still some way off its best set-up, and that time counts all weekend'];
+  if (k.longRun < 0.5) return ['race', 'you know little about race pace on heavy fuel yet'];
+  if (k.tyres < 0.5) return ['tyres', 'the strategy plan depends on tyre data you don\'t have yet'];
+  if (k.quali < 0.5) return ['quali', 'one-lap runs give a small qualifying gain and a clearer grid prediction'];
+  return ['balanced', 'the basics are covered, so spread the time'];
+}
+
+function learnedCard(s, nextName) {
+  const ins = s.insights;
+  const pp = pacePicture(ins);
+  const k = ins.knowledge;
+  const gap = (x) => (x < 0.005 ? 'the fastest' : `~${x.toFixed(1)}s a lap off the fastest`);
+  const [prog, why] = nextProgramme(k);
+  const morePractice = SESSIONS.includes(nextName);
+  return `<section class="section stack learned">
+    <div class="eyebrow">What we learned in ${s.name}</div>
+    <ul class="plain-list">
+      <li><b>Race pace:</b> ${ord(pp.raceRank)} of ${pp.n} teams, ${gap(pp.raceGap)}.</li>
+      <li><b>One lap:</b> ${ord(pp.qRank)} of ${pp.n}, which points to a grid slot around <b>P${pp.gridFrom}–P${pp.gridTo}</b>.</li>
+      <li><b>The car:</b> ${esc(ins.balance.replace(/^Limited by/, 'losing most time in'))}. Set-up is still costing ~${ins.setupDeficit.toFixed(2)}s a lap.</li>
+      ${pp.n > 1 ? `<li><b>How sure:</b> rival pace is an estimate (±${ins.errLong.toFixed(2)}s). ${k.longRun < 0.5 ? 'More long runs will sharpen it.' : 'A fair picture.'}</li>` : ''}
+    </ul>
+    ${morePractice ? `<div class="suggest"><span><b>Suggested for ${nextName}:</b> ${esc(PROGRAMMES[prog].label)}, because ${why}.</span>
+      ${ui.programme !== prog ? `<button class="btn small" data-act="prog" data-arg="${prog}">Use ${esc(PROGRAMMES[prog].label)}</button>` : '<span class="badge good">Selected</span>'}</div>` : ''}
+  </section>`;
+}
+
+const KNOW_HELP = {
+  setup: 'How close the engineers are to the ideal set-up. Higher means a faster car all weekend.',
+  longRun: 'Race pace on heavy fuel. Sharpens the rival estimates below.',
+  quali: 'Low-fuel, one-lap running. A small qualifying gain and a clearer grid prediction.',
+  tyres: 'How well we know tyre wear. The race strategy is planned on this.',
+};
+
 function practiceResults(s) {
   const ins = s.insights;
   const k = ins.knowledge;
   const me = myTeam();
-  const kbar = (label, v) => `<div class="attr"><span>${label}</span><span class="num" style="text-align:right">${Math.round(v * 100)}%</span><div class="bar ${v > 0.75 ? 'good' : v > 0.4 ? '' : 'warn'}"><i style="width:${Math.max(3, v * 100)}%"></i></div></div>`;
+  const kbar = (label, v, key) => `<div class="attr"><span>${label}</span><span class="num" style="text-align:right">${Math.round(v * 100)}%</span><div class="bar ${v > 0.75 ? 'good' : v > 0.4 ? '' : 'warn'}"><i style="width:${Math.max(3, v * 100)}%"></i></div><span class="muted attr-help">${KNOW_HELP[key]}</span></div>`;
   return `
+  ${coach('readout', 'Reading the practice data', 'The <b>bars</b> show how much your engineers know. More knowledge means a faster car and better forecasts. <b>Expected competitiveness</b> is each team\'s gap per lap to the fastest team: race pace is on heavy fuel, one lap is for qualifying. Ignore the <b>timesheet</b> order: teams run different fuel loads.')}
   <div class="grid two">
     <section class="section stack">
       <h3>Engineering read-out after ${s.name}</h3>
-      ${kbar('Set-up direction', k.setup)}
+      ${kbar('Set-up direction', k.setup, 'setup')}
       <div class="muted" style="font-size:13px;margin-top:-6px">Still costing ~${ins.setupDeficit.toFixed(2)}s per lap · ${esc(ins.balance)}</div>
-      ${kbar('Long-run data', k.longRun)}${kbar('Qualifying data', k.quali)}${kbar('Tyre data', k.tyres)}
+      ${kbar('Long-run data', k.longRun, 'longRun')}${kbar('Qualifying data', k.quali, 'quali')}${kbar('Tyre data', k.tyres, 'tyres')}
       <div class="grid stats">
         <div class="stat"><span class="v">${ins.trackTemp}°</span><span class="k">Track temp</span></div>
         <div class="stat"><span class="v">${Math.round(ins.raceRainProb * 100)}%</span><span class="k">Race-day rain</span></div>
@@ -138,6 +208,7 @@ function practiceResults(s) {
   </div>
   <section class="section">
     <h3>Expected competitiveness</h3>
+    <p class="muted" style="font-size:13px;margin:-4px 0 8px">Gap per lap to the fastest team. Lower is better.</p>
     <table class="table"><thead><tr><th>Team</th><th class="r">Race pace</th><th class="r">One lap</th></tr></thead><tbody>
     ${ins.teams.map((t) => `<tr class="${t.teamId === me ? 'me' : ''}"><td class="name">${teamDot(teamById(t.teamId))}${esc(teamById(t.teamId).name)}</td>
       <td class="r">${t.race === 0 ? 'Fastest' : `+${t.race.toFixed(2)}`}</td><td class="r">${t.quali === 0 ? 'Fastest' : `+${t.quali.toFixed(2)}`}</td></tr>`).join('')}
@@ -148,7 +219,7 @@ function practiceResults(s) {
     <h3>${s.name} timesheet</h3>
     ${timesheet(s.times.slice(0, 10), s.times[0].time)}
     <details><summary>Show all 20</summary>${timesheet(s.times.slice(10), s.times[0].time, 11)}</details>
-    <p class="muted" style="font-size:13px;margin:8px 0 0">Practice times hide fuel loads and programmes. Treat with care.</p>
+    <p class="muted" style="font-size:13px;margin:8px 0 0">Don't read too much into this order: teams run different fuel loads and programmes. The competitiveness table above is the better guide.</p>
   </section>`;
 }
 
@@ -165,36 +236,79 @@ function qualiView(kind) {
   const K = KINDS[kind];
   const sprint = kind === 'sprint';
   const wet = sprint ? w.sqWetness : w.qualiWetness;
+  const last = w.practice[w.practice.length - 1];
+  const pre = sprint ? 'SQ' : 'Q';
   if (!w[K.quali]) {
-    const last = w.practice[w.practice.length - 1];
-    return `<section class="section stack">
+    const pp = last ? pacePicture(last.insights) : null;
+    return `
+    ${coach('quali', 'How qualifying works', `Qualifying sets the starting grid. All 20 cars run in <b>${pre}1</b>; the slowest five are knocked out and start P16–P20. <b>${pre}2</b> knocks out five more (P11–P15). The top ten fight for pole in <b>${pre}3</b>. You watch it live: your pace comes from the car, the set-up work and what you learned in practice.`)}
+    ${last ? learnedCard(last, pre) : ''}
+    <section class="section stack">
       <h2 style="margin:0">${K.qLabel}</h2>
       <p class="muted" style="margin:0">${sprint
     ? 'SQ1 (12 min) · SQ2 (10 min) · SQ3 (8 min). One run per segment. Sets the grid for Saturday\'s sprint only.'
     : 'Q1 (18 min, slowest five out) · Q2 (15 min, slowest five out) · Q3 (12 min, top ten shoot-out for pole).'}</p>
+      ${pp ? `<p style="margin:0">Practice points to a grid slot around <b>P${pp.gridFrom}–P${pp.gridTo}</b>.</p>` : ''}
       ${wet ? `<span class="badge warn">${ICONS.rain} Wet conditions expected</span>` : '<span class="badge">Dry conditions expected</span>'}
-      <div class="row"><button class="btn primary" data-act="runQ" data-arg="${kind}">Run ${sprint ? 'Sprint Qualifying' : 'qualifying'}</button></div>
+      <div class="row"><button class="btn primary" data-act="runQ" data-arg="${kind}">Watch ${sprint ? 'Sprint Qualifying' : 'qualifying'}</button>
+        <button class="btn ghost" data-act="runQ" data-arg="${kind}" data-instant="1">Result only</button></div>
     </section>${simCard()}${last ? practiceResults(last) : ''}`;
   }
+  if (ui.qLive?.kind === kind && ui.qLive.round === w.round) return '<div id="ql-root"></div>';
   const q = w[K.quali];
   const me = myTeam();
   const pole = q.times[0].time;
-  const pre = sprint ? 'SQ' : 'Q';
-  const segOf = (pos) => (pos <= 10 ? `${pre}3` : pos <= 15 ? `${pre}2` : `${pre}1`);
+  const outIn = (id) => {
+    for (let si = 0; si < q.segments.length - 1; si++) {
+      if (!q.segments[si + 1].times.some((t) => t.id === id)) return si;
+    }
+    return q.segments.length - 1;
+  };
   const mine = q.times.filter((x) => x.teamId === me);
   return `
   <section class="section stack">
     <div class="row between"><h2 style="margin:0">${K.qLabel} result</h2><button class="btn primary" data-act="toBrief" data-arg="${kind}">${sprint ? 'Sprint' : 'Race'} briefing</button></div>
     <div class="grid stats">${mine.map((m) => `<div class="stat"><span class="v">P${m.pos}</span><span class="k">${esc(driverById(m.id).name)}</span></div>`).join('')}
       <div class="stat"><span class="v" style="font-size:20px">${esc(surname(q.times[0].id))}</span><span class="k">Pole · ${lapTime(pole)}</span></div></div>
+    ${qualiSummary(q, mine, last, outIn, sprint)}
+    <button class="btn small ghost" data-act="watchQ" data-arg="${kind}" style="align-self:flex-start">Watch it again</button>
   </section>
+  ${coach('qualiResult', 'What next', `Next is the <b>briefing</b>, where you pick a race strategy for each driver. Where you start matters: overtaking is hard, so a car starting ahead of its true pace needs to defend, and a car starting behind can gain places with a different strategy.`)}
   <section class="section">
     <h3>Grid</h3>
-    <table class="table"><tbody>${q.times.map((r) => `<tr class="${r.teamId === me ? 'me' : ''}">
+    <table class="table"><thead><tr><th></th><th>Driver</th><th class="r">Out in</th><th class="r">Time</th></tr></thead><tbody>${q.times.map((r) => `<tr class="${r.teamId === me ? 'me' : ''}">
       <td style="width:34px"><span class="pos">${r.pos}</span></td><td class="name">${teamDot(teamById(r.teamId))}${esc(driverById(r.id).name)}</td>
-      <td class="r muted">${segOf(r.pos)}</td><td class="r mono">${r.time == null ? 'No time' : r.pos === 1 ? lapTime(r.time) : r.pos <= 10 ? `+${(r.time - pole).toFixed(3)}` : lapTime(r.time)}</td></tr>`).join('')}</tbody></table>
+      <td class="r muted">${outIn(r.id) === q.segments.length - 1 ? q.segments[q.segments.length - 1].name : q.segments[outIn(r.id)].name}</td><td class="r mono">${r.time == null ? 'No time' : r.pos === 1 ? lapTime(r.time) : r.pos <= 10 ? `+${(r.time - pole).toFixed(3)}` : lapTime(r.time)}</td></tr>`).join('')}</tbody></table>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Top ten show the gap to pole. Others show their best time in the segment where they went out.</p>
     ${q.events.length ? `<details><summary>Session incidents (${q.events.length})</summary><div class="feed">${q.events.map((e) => `<div class="ev"><span class="l">${e.session}</span><span class="m">${esc(e.message)}</span></div>`).join('')}</div></details>` : ''}
   </section>`;
+}
+
+function qualiSummary(q, mine, last, outIn, sprint) {
+  const lines = mine.map((m) => {
+    const name = esc(surname(m.id));
+    const si = outIn(m.id);
+    const seg = q.segments[si];
+    const inc = q.events.find((e) => e.car === m.id && e.session === seg.name && !e.minor) ?? q.events.find((e) => e.car === m.id && e.session === seg.name);
+    if (si === q.segments.length - 1) {
+      return `<li><b>${name}</b> reached ${seg.name}${m.pos === 1 ? ' and took <b>pole</b>' : `: P${m.pos}, ${(m.time - q.times[0].time).toFixed(3)}s off pole`}.</li>`;
+    }
+    const adv = q.segments[si + 1].times.length;
+    const cutRow = seg.times[adv - 1];
+    const mineT = seg.times.find((t) => t.id === m.id)?.time;
+    if (mineT == null) return `<li><b>${name}</b> was out in ${seg.name} with no time${inc ? ` (${esc(inc.message.replace(/^.*?(crashes|aborts|lap deleted)/, '$1'))})` : ''}.</li>`;
+    return `<li><b>${name}</b> was out in ${seg.name}, <b>${(mineT - cutRow.time).toFixed(3)}s</b> short of ${q.segments[si + 1].name}${cutRow ? ` (${esc(surname(cutRow.id))} was last through)` : ''}${inc ? `. ${esc(inc.message)}` : ''}.</li>`;
+  });
+  if (last) {
+    const pp = pacePicture(last.insights);
+    const best = Math.min(...mine.map((m) => m.pos));
+    const verdict = best < pp.gridFrom ? 'better than' : best > pp.gridTo ? 'below' : 'about what';
+    lines.push(`<li><b>Against expectations:</b> practice pointed to P${pp.gridFrom}–P${pp.gridTo}; this is ${verdict}${verdict === 'about what' ? ' the car could do' : ' the car\'s pace suggested'}.</li>`);
+    const avgGrid = mine.reduce((a, m) => a + m.pos, 0) / mine.length;
+    const racePos = pp.raceRank * 2 - 0.5;
+    lines.push(`<li><b>${sprint ? 'Sprint' : 'Race'} outlook:</b> on race pace you're the ${ord(pp.raceRank)} fastest team. ${avgGrid < racePos - 2 ? 'You start ahead of that, so expect faster cars to attack: protect position.' : avgGrid > racePos + 2 ? 'You start behind that, so there are places to gain: an alternative strategy can help.' : 'You start about where your pace belongs.'}</li>`);
+  }
+  return `<ul class="plain-list">${lines.join('')}</ul>`;
 }
 
 // ------------------------------------------------------------------ Briefing
@@ -221,6 +335,7 @@ function briefingView(kind) {
   const avgRain = b.forecast.reduce((x, y) => x + y, 0) / b.forecast.length;
   const firstRain = b.forecast.findIndex((p) => p > 0.5);
   return `
+  ${coach('briefing', 'Choosing a strategy', 'Each card is one plan for that driver. The coloured bar shows the stints: which tyre and for how many laps (S soft, M medium, H hard). Softs are fast but wear quickly. Hards last but are slower. <b>Engineer pick</b> is the recommended plan. <b>Risk</b> is how much could go wrong, for example a stint longer than the tyre is expected to last. Pick one per driver, then start the race. You can change the plan during the race.')}
   <section class="section stack">
     <h2 style="margin:0">${sprint ? 'Sprint briefing' : 'Strategy briefing'}</h2>
     ${sprint ? '<p class="muted" style="margin:0">About 100 km, no mandatory stop, points for the top eight. Track position is everything.</p>' : ''}
@@ -283,6 +398,7 @@ function postView(kind) {
   const keyEvents = (log.events ?? []).filter((e) => e.significant || ['safety_car', 'vsc', 'red_flag'].includes(e.type));
 
   return `
+  ${coach('post', 'After the race', 'Here are your results, the strategy each driver ran, and charts of positions and lap times. <b>Strategy Replay</b> re-runs the race with other strategies and different luck, to show whether your call or luck decided the result. <b>Continue</b> moves on to the next round.')}
   <section class="section stack">
     <div class="eyebrow">Chequered flag · ${K.label}</div>
     <div class="row between"><h2 style="margin:0">${esc(driverById(winner.id).name)} wins the ${sprint ? 'Sprint' : 'Grand Prix'} for ${esc(teamById(winner.teamId).name)}</h2>
@@ -374,7 +490,11 @@ export const actions = {
   prog: (el) => { ui.programme = el.dataset.arg; },
   runFP: () => { runPractice(ws(), W(), C(), ui.programme); },
   skipFP: () => { skipPractice(ws(), W(), C(), ui.programme); },
-  runQ: (el) => { runQualifying(ws(), W(), C(), el.dataset.arg); },
+  runQ: (el) => {
+    runQualifying(ws(), W(), C(), el.dataset.arg);
+    ui.qLive = el.dataset.instant ? null : { kind: el.dataset.arg, round: ws().round };
+  },
+  watchQ: (el) => { ui.qLive = { kind: el.dataset.arg, round: ws().round }; },
   toBrief: (el) => { const w = ws(); const K = KINDS[el.dataset.arg]; w[K.seen] = true; raceBriefing(w, W(), C(), el.dataset.arg); },
   pick: (el) => { const w = ws(); const K = KINDS[el.dataset.kind]; w[K.choices] = w[K.choices] ?? {}; w[K.choices][el.dataset.driver] = Number(el.dataset.arg); },
   autoPause: (el) => { state.settings.autoPause = el.checked; },

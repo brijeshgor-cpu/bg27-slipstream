@@ -21,7 +21,7 @@ const shot = async (name, sel) => {
 };
 
 await p.goto(`${BASE}/index.html`);
-await p.evaluate(() => localStorage.setItem('slipstream.settings', JSON.stringify({ theme: 'dark' })));
+await p.evaluate(() => localStorage.setItem('slipstream.settings', JSON.stringify({ theme: 'dark', coachOff: true })));
 await p.reload();
 await p.waitForSelector('[data-act="start"]');
 await p.click('[data-act="option"][data-arg="new"]');
@@ -39,7 +39,12 @@ await p.click('[data-act="prog"][data-arg="setup"]');
 await p.click('[data-act="runFP"]');
 await p.waitForSelector('text=Engineering read-out');
 await p.click('[data-act="skipFP"]');
-await p.click('[data-act="runQ"]');
+await shot('learned');
+await p.click('[data-act="runQ"]:not([data-instant])');
+await p.waitForSelector('.ql-board tr');
+await p.waitForTimeout(7000);
+await shot('quali-live');
+await p.click('[data-ql="skip"]');
 await p.waitForSelector('[data-act="toBrief"]');
 await shot('quali');
 await p.click('[data-act="toBrief"]');

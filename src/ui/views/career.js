@@ -9,6 +9,7 @@ import { applyTheme, render as renderApp, renderMain } from '../app.js';
 import { normaliseRecord } from '../../career/season.js';
 import { careerStats, records } from '../../career/stats.js';
 import { legacyScore } from '../../career/principal.js';
+import { resetCoach } from '../coach.js';
 
 const ui = { tab: 'standings', season: null, scope: 'season', by: 'driver', message: null };
 const TABS = [['standings', 'Standings'], ['calendar', 'Calendar'], ['stats', 'Stats'], ['history', 'History'], ['saves', 'Saves']];
@@ -177,6 +178,7 @@ function savesView() {
     <div class="row between"><span>Appearance</span><div class="seg">${[['dark', 'Dark'], ['light', 'Light'], ['system', 'Auto']].map(([v, l]) => `<button data-act="theme" data-arg="${v}" aria-pressed="${state.settings.theme === v}">${l}</button>`).join('')}</div></div>
     <label class="toggle"><span>Pause on key race moments</span><input type="checkbox" data-change="autoPause" ${state.settings.autoPause ? 'checked' : ''}></label>
     <label class="toggle"><span>Engineers make race calls automatically</span><input type="checkbox" data-change="autoEngineer" ${state.settings.autoEngineer ? 'checked' : ''}></label>
+    <div class="row between"><span>Tips for new players<br><span class="muted" style="font-size:13px">Short explanations on the weekend screens</span></span><button class="btn small ghost" data-act="coachReset">${state.settings.coachOff || Object.keys(state.settings.coachSeen ?? {}).length ? 'Show tips again' : 'Tips are on'}</button></div>
   </section>`;
 }
 
@@ -198,6 +200,7 @@ export const actions = {
   by: (el) => { ui.by = el.dataset.arg; },
   theme: (el) => { state.settings.theme = el.dataset.arg; applyTheme(); },
   autoPause: (el) => { state.settings.autoPause = el.checked; },
+  coachReset: () => { resetCoach(); ui.message = { text: 'Tips will show again on the weekend screens.' }; },
   autoEngineer: (el) => { state.settings.autoEngineer = el.checked; },
   load: (el) => {
     loadSlot(el.dataset.arg).then(() => { ui.season = null; location.hash = '#/home'; renderApp(); });

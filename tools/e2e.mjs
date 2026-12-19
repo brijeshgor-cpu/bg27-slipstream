@@ -35,7 +35,18 @@ await p.click('[data-act="runFP"]');
 await p.waitForSelector('text=Engineering read-out');
 await shot('04-fp1');
 await p.click('[data-act="skipFP"]');
-await p.click('[data-act="runQ"]');
+// Coach tips for new players show on first visit; check one, then dismiss them all.
+if (!(await p.$('[data-coach]'))) errors.push('COACH no tip shown on the weekend');
+await shot('04b-practice-learned');
+await p.click('[data-global="coachOff"] >> nth=0');
+if (await p.$('[data-coach]')) errors.push('COACH tips not hidden');
+// Live qualifying: watch a little, check the drop zone appears, then skip.
+await p.click('[data-act="runQ"]:not([data-instant])');
+await p.waitForSelector('.ql-board tr');
+await p.waitForTimeout(6000);
+if (!(await p.$('.ql-board tr.drop'))) errors.push('QUALI no drop zone shown');
+await shot('05a-quali-live');
+await p.click('[data-ql="skip"]');
 await p.waitForSelector('[data-act="toBrief"]');
 await shot('05-quali');
 await p.click('[data-act="toBrief"]');
@@ -93,7 +104,7 @@ await p.waitForSelector('text=Sprint weekend');
 await shot('12-sprint-fp1');
 await p.click('[data-act="runFP"]');
 await p.waitForSelector('[data-act="runQ"][data-arg="sprint"]');
-await p.click('[data-act="runQ"][data-arg="sprint"]');
+await p.click('[data-act="runQ"][data-arg="sprint"][data-instant]');
 await p.waitForSelector('[data-act="toBrief"][data-arg="sprint"]');
 await shot('13-sprint-quali');
 await p.click('[data-act="toBrief"]');

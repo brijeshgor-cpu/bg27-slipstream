@@ -14,18 +14,22 @@ const SECTIONS = [
     ],
   },
   {
-    id: 'weekend', short: 'Weekend', title: 'Race weekend', shots: [['practice', 'Practice: pick a programme for each session'], ['quali', 'Qualifying results'], ['briefing', 'Race briefing: choose a strategy for each car']],
-    body: `<p>A weekend runs <b>Practice → Qualifying → Briefing → Race</b>. Sprint weekends add a short sprint race on Saturday.</p>`,
+    id: 'weekend', short: 'Weekend', title: 'Race weekend', shots: [['practice', 'Practice: pick a programme for each session'], ['learned', 'What we learned: your pace, the weak spot, what to run next'], ['quali-live', 'Live qualifying: the red zone gets knocked out'], ['quali', 'Qualifying result, explained'], ['briefing', 'Race briefing: choose a strategy for each car']],
+    body: `<p>A weekend runs <b>Practice → Qualifying → Briefing → Race</b>. Sprint weekends add a short sprint race on Saturday.</p>
+      <p>After each practice session, <b>What we learned</b> sums up where you stand and suggests a programme for the next session. Qualifying plays out live: Q1 and Q2 each knock out the slowest five, and the top ten fight for pole in Q3. Afterwards a summary explains your result and what it means for the race.</p>`,
     tips: [
       '<b>Set-up work</b> makes the car faster all weekend. <b>Race simulation</b> shows true race pace. <b>Tyre comparison</b> sharpens strategy forecasts. <b>Qualifying simulation</b> helps one-lap pace.',
-      'Early in a season, or at a new circuit, set-up work in FP1 is rarely wrong. Use FP2 for long runs.',
+      'Early in a season, or at a new circuit, set-up work in FP1 is rarely wrong. Use FP2 for long runs. The suggested programme follows the same logic.',
+      'Ignore the practice timesheet order: teams run different fuel loads. The <b>Expected competitiveness</b> table is the better guide.',
+      'In live qualifying, rows in the <b>red zone</b> would be knocked out if the session ended now. Press <b>Result only</b> to skip straight to the grid.',
       'At the briefing each strategy shows its risk and estimated race time. "Fastest on paper" is not always best: with rain about, or starting in traffic, a lower-risk plan can win.',
       'In a hurry? <b>Simulate rest of weekend</b> hands the rest of it to your engineers.',
     ],
   },
   {
     id: 'race', short: 'Live race', title: 'Running the race', shots: [['live', 'Live race: track map and timing'], ['live-controls', 'Driver controls: pace, pit plan, tyres, Box']],
-    body: `<p>The race plays out live on the track map. Control the speed with the buttons at the top: pause, 1× to 10×, <b>Next event</b> jumps to the next thing that matters, and <b>Finish race</b> simulates to the flag.</p>`,
+    body: `<p>The race plays out live on the track map. The <b>bar at the top</b> stays in view as you scroll: lap count, speed buttons (pause, 1× to 10×), <b>Next event</b> to fast-forward to the next thing that matters, <b>Finish race</b>, and the latest two race messages.</p>
+      <p>Each <b>driver card</b> says in plain words how far you are from the cars ahead and behind, whether the gap is closing, how much tyre life is used, and when the next stop is planned.</p>`,
     tips: [
       '<b>Pace modes:</b> Push is faster but wears the tyres, Conserve stretches a stint, Auto lets the engineer decide.',
       'Use <b>−1 / +1</b> to move the planned stop. Pick a compound and press <b>Box</b> to pit at the end of the lap.',

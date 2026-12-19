@@ -281,7 +281,7 @@ export function decide(ctx) {
   const lifeNeeded = stintLeft * car.rate;
   if (lifeNeeded > lifeLeft + 2 && stintLeft > 4) {
     out.mode = 'conserve';
-    out.advice.push('Losing time to tyre degradation');
+    out.advice.push('Stint is longer than these tyres should last: saving them');
   } else if (remainingAfter <= 12 && ((ctx.ahead && ctx.gapAhead < 1.2) || (ctx.behind && ctx.gapBehind < 0.9))) {
     out.mode = 'push';
   } else if (car.tyreAge <= 2 && car.lastPitReason === 'undercut attempt') {

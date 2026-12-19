@@ -8,6 +8,7 @@ import * as factory from './views/factory.js';
 import * as team from './views/team.js';
 import * as career from './views/career.js';
 import * as help from './views/help.js';
+import { dismissCoach, hideAllCoach } from './coach.js';
 
 const SECTIONS = [
   ['home', 'Home', home],
@@ -50,6 +51,8 @@ function topActions(name) {
 
 // Global top-bar actions (work on every screen, before any view's own actions).
 const GLOBAL = {
+  coach: (el) => { dismissCoach(el.dataset.arg); save(); },
+  coachOff: () => { hideAllCoach(); save(); },
   theme: () => {
     state.settings.theme = effectiveTheme() === 'light' ? 'dark' : 'light';
     applyTheme();
@@ -117,8 +120,8 @@ export function renderMain() {
   const y = window.scrollY;
   if (current?.unmount) current.unmount();
   main.innerHTML = current.render();
-  current.mount?.(main);
   window.scrollTo(0, y);
+  current.mount?.(main); // a view may reset the scroll (e.g. a new weekend stage)
 }
 
 window.addEventListener('hashchange', render);
