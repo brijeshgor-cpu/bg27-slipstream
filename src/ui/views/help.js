@@ -101,7 +101,7 @@ export function render() {
       <div><div class="eyebrow">Help</div><h1>How to play</h1></div>
       <a class="btn small ghost" href="#/home">Close</a>
     </div>
-    <nav class="help-toc" aria-label="Help topics">${SECTIONS.map((s) => `<button class="chip" data-act="jump" data-arg="${s.id}">${esc(s.short)}</button>`).join('')}<button class="chip" data-act="jump" data-arg="tips">Tips</button></nav>
+    <nav class="help-toc" aria-label="Help topics">${SECTIONS.map((s) => `<button class="chip hc-${s.id}" data-act="jump" data-arg="${s.id}">${esc(s.short)}</button>`).join('')}<button class="chip" data-act="jump" data-arg="tips">Tips</button></nav>
     ${SECTIONS.map((s) => `<section class="section help-sec" id="help-${s.id}">
       <h2>${esc(s.title)}</h2>
       ${s.body}

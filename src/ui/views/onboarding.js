@@ -23,17 +23,17 @@ const TIER = {
 const CAR_KEYS = ['downforce', 'aero', 'topSpeed', 'power', 'mechGrip', 'braking', 'tyreMgmt', 'reliability', 'cooling'];
 const carRating = (t) => Math.round(CAR_KEYS.reduce((a, k) => a + t.car[k], 0) / CAR_KEYS.length);
 const ord = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 >= 11 && n % 100 <= 13) ? 0 : n % 10 < 4 ? n % 10 : 0]}`;
-const rbar = (label, v, lo = 50) => `<span class="tr-stat"><span class="k">${label}</span><span class="v">${v}</span><span class="bar"><i style="width:${Math.max(4, Math.min(100, ((v - lo) / (100 - lo)) * 100))}%"></i></span></span>`;
+const rbar = (label, v, lo = 50) => `<span class="tr-stat c-${label.toLowerCase()}"><span class="k">${label}</span><span class="v">${v}</span><span class="bar"><i style="width:${Math.max(4, Math.min(100, ((v - lo) / (100 - lo)) * 100))}%"></i></span></span>`;
 
 function teamCard(t) {
   const drivers = DRIVERS.filter((d) => d.teamId === t.id);
   const [tier, expect] = TIER[t.tier] ?? [t.tier, ''];
   const drv = Math.round(drivers.reduce((a, d) => a + driverRating(d), 0) / Math.max(1, drivers.length));
-  return `<button class="choice team-pick" data-act="team" data-arg="${t.id}" aria-pressed="${ui.teamId === t.id}">
-    <span class="row between" style="gap:8px"><span class="t">${teamDot(t)}${esc(t.name)}</span><span class="badge">${tier}</span></span>
+  return `<button class="choice team-pick" style="--team:${esc(t.color)}" data-act="team" data-arg="${t.id}" aria-pressed="${ui.teamId === t.id}">
+    <span class="row between" style="gap:8px"><span class="t">${teamDot(t)}${esc(t.name)}</span><span class="badge tier-${t.tier}">${tier}</span></span>
     <span class="d">${esc(t.philosophy)} · ${expect}</span>
     <span class="tr-grid">${rbar('Car', carRating(t))}${rbar('Drivers', drv)}${rbar('Facilities', t.facilities)}${rbar('Reputation', t.reputation)}</span>
-    <span class="tr-foot"><span><b>$${t.budget}M</b> budget · car ranked ${ord(t.expectation)}</span><span class="muted">${drivers.map((d) => esc(d.name)).join(' · ')}</span></span>
+    <span class="tr-foot"><span><b class="money-t">$${t.budget}M</b> budget · car ranked ${ord(t.expectation)}</span><span class="muted">${drivers.map((d) => esc(d.name)).join(' · ')}</span></span>
   </button>`;
 }
 
@@ -62,7 +62,7 @@ export function render() {
   const picker = slotPicker();
   if (picker) {
     return `<div class="stack" style="max-width:760px;margin:0 auto">
-      <div class="hero"><div class="eyebrow">Team principal</div><h1>Welcome back.</h1>
+      <div class="hero"><div class="eyebrow">Team principal</div><h1 class="grad">Welcome back.</h1>
         <p class="tag">The paddock kept racing while you were away.</p></div>${picker}<p class="muted version">Slipstream v${APP_VERSION}</p></div>`;
   }
   const teamList = ui.option === 'new' ? '' : `
@@ -81,7 +81,7 @@ export function render() {
   const anyUsed = state.slots.some((x) => !x.empty);
   return `<div class="stack" style="max-width:760px;margin:0 auto">
     ${anyUsed ? '<button class="btn small ghost" data-act="backToSlots" style="align-self:flex-start">‹ Your careers</button>' : ''}
-    <div class="hero"><div class="eyebrow">Team principal · new career in ${slotName(target)}</div><h1>Every decision. Every tenth. Every race.</h1>
+    <div class="hero"><div class="eyebrow">Team principal · new career in ${slotName(target)}</div><h1 class="grad">Every decision. Every tenth. Every race.</h1>
       <p class="tag">Build a legacy in a world that races on without you.</p></div>
     <h3>How do you want to start?</h3>
     <div class="choices">${Object.entries(OPTIONS).map(([k, o]) => `

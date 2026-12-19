@@ -92,7 +92,7 @@ export function render() {
   const view = name === 'help' ? help : SECTIONS.find((s) => s[0] === name)[2];
   current = view;
   const t = playerTeam();
-  root.innerHTML = `<div class="shell">
+  root.innerHTML = `<div class="shell" data-section="${name}">
     <header class="topbar">
       <div class="brand">SLIP<b>STREAM</b></div><div class="spacer"></div>
       <div class="team-chip"><span class="sw" style="background:${esc(t.color)}"></span><span>${esc(t.name)}</span></div>

@@ -71,7 +71,7 @@ export function render() {
 
     <section class="section stack">
       <div class="row between"><h3 style="margin:0">Development projects</h3><span class="badge">${ts.projects.length} of ${slots} slots</span></div>
-      ${ts.projects.length ? ts.projects.map((p) => `<div class="proj">
+      ${ts.projects.length ? ts.projects.map((p) => `<div class="proj area-${p.area}">
         <div class="row between"><b>${esc(AREAS[p.area].label)} · ${esc(SIZES[p.size].label)}</b><span class="muted" style="font-size:13px">${p.roundsLeft} race${p.roundsLeft === 1 ? '' : 's'} to go</span></div>
         <div class="progress"><i style="width:${(1 - p.roundsLeft / p.rounds) * 100}%"></i></div>
         <div class="gains">${gainChips(p.expected, p.spread)}</div>
@@ -94,7 +94,7 @@ export function render() {
 
     <div class="grid two">
       <section class="section stack" style="gap:10px"><h3>Car characteristics</h3>
-        ${Object.entries(ATTR_LABEL).map(([k, l]) => attrBar(l, t.car[k])).join('')}
+        ${Object.entries(ATTR_LABEL).filter(([k]) => Number.isFinite(t.car[k])).map(([k, l]) => attrBar(l, t.car[k])).join('')}
         <p class="muted" style="font-size:12px;margin:0">Gains shrink as an attribute nears the technical limit, so a car far behind develops faster per dollar.</p>
       </section>
       <section class="section"><h3>Expected pace at ${esc(next.name)}</h3>
@@ -110,7 +110,7 @@ export function render() {
       </div></section>
 
     ${ts.devLog.length ? `<section class="section stack"><h3 style="margin:0">Recent results from the factory</h3>
-      ${ts.devLog.slice(0, 8).map((e) => `<div class="proj"><div class="row between"><b>${esc(AREAS[e.area].label)} · ${esc(SIZES[e.size].label)}</b>
+      ${ts.devLog.slice(0, 8).map((e) => `<div class="proj area-${e.area}"><div class="row between"><b>${esc(AREAS[e.area].label)} · ${esc(SIZES[e.size].label)}</b>
         <span class="badge ${e.factor >= 1.1 ? 'good' : e.factor >= 0.85 ? '' : 'bad'}">${Math.round(e.factor * 100)}% of target</span></div>
         <div class="gains">${gainChips(e.gains)}</div><span class="muted" style="font-size:12px">S${e.season} R${e.round} · ${money(e.cost)}</span></div>`).join('')}
     </section>` : ''}
@@ -125,11 +125,11 @@ function newProject(ts, regs, full) {
     ${researchOpen(state.career.world, state.career.season) ? `<div class="notice" style="margin-top:10px">New regulations arrive next season. Research banked now (${(ts.eraBank ?? 0).toFixed(1)} so far) is worth about +${BANK_VALUE} per unit on every attribute of next year's car; this year's car gains nothing from it. Rivals are doing the same.</div>` : ''}
     <div class="choices cols" style="margin-top:10px">${[...AREA_KEYS, ...(researchOpen(state.career.world, state.career.season) ? ['future'] : [])].map((a) => {
       if (AREAS[a].future) {
-        return `<button class="choice" data-act="area" data-arg="${a}" aria-pressed="${area === a}"><span class="t">${esc(AREAS[a].label)}</span><span class="d">${esc(AREAS[a].blurb)}</span></button>`;
+        return `<button class="choice area-card area-${a}" data-act="area" data-arg="${a}" aria-pressed="${area === a}"><span class="t">${esc(AREAS[a].label)}</span><span class="d">${esc(AREAS[a].blurb)}</span></button>`;
       }
       const keys = Object.keys(AREAS[a].gains);
       const hr = keys.reduce((s, k) => s + headroom(ts.car[k]), 0) / keys.length;
-      return `<button class="choice" data-act="area" data-arg="${a}" aria-pressed="${area === a}">
+      return `<button class="choice area-card area-${a}" data-act="area" data-arg="${a}" aria-pressed="${area === a}">
         <span class="t">${esc(AREAS[a].label)}</span><span class="d">${esc(AREAS[a].blurb)}</span>
         <span class="d">Development headroom: <b>${hr > 1.6 ? 'large' : hr > 0.8 ? 'good' : hr > 0.35 ? 'limited' : 'very little'}</b></span></button>`;
     }).join('')}</div>
@@ -138,7 +138,7 @@ function newProject(ts, regs, full) {
       const fut = AREAS[area].future;
       const value = fut ? 0 : quoteValue(q, ts.car, cal, st);
       const lap = value * 0.068;
-      return `<div class="proj"><div class="row between"><b>${esc(SIZES[s].label)}</b><span class="num">${money(q.cost)} · ${q.rounds} races</span></div>
+      return `<div class="proj area-${area}"><div class="row between"><b>${esc(SIZES[s].label)}</b><span class="num">${money(q.cost)} · ${q.rounds} races</span></div>
         <div class="gains">${gainChips(q.expected, q.spread)}</div>
         <div class="row between"><span class="muted" style="font-size:12px">${fut ? `Banked for next year's car (~+${(q.expected.future * BANK_VALUE).toFixed(1)} per attribute)` : `Est. ${lap >= 0 ? '−' : '+'}${Math.abs(lap).toFixed(3)}s per lap`} · ${q.spread > 0.5 ? 'high' : q.spread > 0.3 ? 'medium' : 'low'} uncertainty</span>
           <button class="btn small primary" data-act="start" data-arg="${s}" ${full ? 'disabled' : ''}>Start</button></div></div>`;

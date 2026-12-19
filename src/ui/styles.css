@@ -390,3 +390,97 @@ label.btn { cursor: pointer; }
 .choice[data-act="area"] { scroll-margin-top: calc(72px + env(safe-area-inset-top)); }
 /* Start screen: the start button stays in reach while scrolling the team list. */
 .start-bar { position: sticky; bottom: 0; z-index: 10; padding: 12px 0 calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, transparent); }
+
+/* ================================================================ Colour system
+   Bright, distinct colours per kind of rating and per app section.
+   Quality bars (good/warn/bad) keep their traffic-light meaning. */
+:root {
+  --col-car: #3D8BFF; --col-drivers: #C25CFF; --col-facilities: #FF9F1C; --col-reputation: #1FD3A4; --col-money: #FFD23F;
+  --col-setup: #19C8FF; --col-longrun: #1FD3A4; --col-quali: #C25CFF; --col-tyres: #FFD23F;
+  --area-aero: #19C8FF; --area-efficiency: #3D8BFF; --area-power: #FF7A1A; --area-chassis: #C25CFF;
+  --area-tyres: #FFC933; --area-reliability: #2BD47F; --area-future: #FF4FB4;
+  --sec-home: #FF3D5A; --sec-weekend: #FF8A1F; --sec-factory: #19C8FF; --sec-team: #C25CFF; --sec-career: #FFC933; --sec-help: #1FD3A4;
+  --info: #4DA3FF;
+}
+:root[data-theme="light"] {
+  --col-car: #1A66E0; --col-drivers: #8E2ED6; --col-facilities: #E0730A; --col-reputation: #0B9C77; --col-money: #B07D00;
+  --col-setup: #0891B2; --col-longrun: #0B9C77; --col-quali: #8E2ED6; --col-tyres: #C08A00;
+  --area-aero: #0891B2; --area-efficiency: #1A66E0; --area-power: #E0600A; --area-chassis: #8E2ED6;
+  --area-tyres: #C08A00; --area-reliability: #12A150; --area-future: #DB2777;
+  --sec-home: #E11D48; --sec-weekend: #EA580C; --sec-factory: #0891B2; --sec-team: #9333EA; --sec-career: #B07D00; --sec-help: #0B9C77;
+}
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    --col-car: #1A66E0; --col-drivers: #8E2ED6; --col-facilities: #E0730A; --col-reputation: #0B9C77; --col-money: #B07D00;
+    --col-setup: #0891B2; --col-longrun: #0B9C77; --col-quali: #8E2ED6; --col-tyres: #C08A00;
+    --area-aero: #0891B2; --area-efficiency: #1A66E0; --area-power: #E0600A; --area-chassis: #8E2ED6;
+    --area-tyres: #C08A00; --area-reliability: #12A150; --area-future: #DB2777;
+    --sec-home: #E11D48; --sec-weekend: #EA580C; --sec-factory: #0891B2; --sec-team: #9333EA; --sec-career: #B07D00; --sec-help: #0B9C77;
+  }
+}
+
+/* Bars: neutral default is bright blue (not red); a category sets --c. */
+.bar > i { background: var(--c, var(--info)); }
+.bar.good > i { background: var(--good); } .bar.warn > i { background: var(--warn); } .bar.bad > i { background: var(--bad); }
+.c-car { --c: var(--col-car); } .c-drivers { --c: var(--col-drivers); } .c-facilities { --c: var(--col-facilities); } .c-reputation { --c: var(--col-reputation); }
+.c-setup { --c: var(--col-setup); } .c-longrun { --c: var(--col-longrun); } .c-quali { --c: var(--col-quali); } .c-tyres { --c: var(--col-tyres); }
+.tr-stat .k, .dot-k { display: inline-flex; align-items: center; gap: 6px; }
+.tr-stat .k::before, .dot-k::before { content: ""; width: 8px; height: 8px; border-radius: 3px; background: var(--c); flex: none; }
+.tr-stat .v { color: var(--c); }
+.money-t { color: var(--col-money); }
+
+/* Team cards on the start screen carry the team's own colour. */
+.team-pick { border-top: 4px solid var(--team); }
+.team-pick[aria-pressed="true"] { border-top-color: var(--team); }
+
+/* Tier badges */
+.badge.tier-contender { color: #111; background: var(--col-money); border-color: transparent; }
+.badge.tier-established { color: #fff; background: var(--col-car); border-color: transparent; }
+.badge.tier-midfield { color: #fff; background: var(--col-reputation); border-color: transparent; }
+.badge.tier-struggling { color: #fff; background: var(--area-power); border-color: transparent; }
+
+/* Gradient headline */
+h1.grad { background: linear-gradient(90deg, #FF1F3D, #FF8A1F 45%, #FFC933 70%, #C25CFF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Sections: each page has its own accent */
+.shell[data-section="home"] { --sec: var(--sec-home); }
+.shell[data-section="weekend"] { --sec: var(--sec-weekend); }
+.shell[data-section="factory"] { --sec: var(--sec-factory); }
+.shell[data-section="team"] { --sec: var(--sec-team); }
+.shell[data-section="career"] { --sec: var(--sec-career); }
+.shell[data-section="help"] { --sec: var(--sec-help); }
+.eyebrow { color: var(--sec, var(--muted)); }
+.section > h3:first-child, .section h3.sec-h { color: var(--sec, var(--muted)); }
+.stat .v { color: var(--sec, var(--text)); }
+h1 { position: relative; }
+main > .stack > div:first-child > h1:not(.grad)::after { content: ""; display: block; width: 44px; height: 4px; border-radius: 4px; margin-top: 8px; background: linear-gradient(90deg, var(--sec, var(--accent)), color-mix(in srgb, var(--sec, var(--accent)) 30%, transparent)); }
+
+/* Bottom navigation: every icon in its section colour */
+.nav a[href="#/home"] { --nc: var(--sec-home); }
+.nav a[href="#/weekend"] { --nc: var(--sec-weekend); }
+.nav a[href="#/factory"] { --nc: var(--sec-factory); }
+.nav a[href="#/team"] { --nc: var(--sec-team); }
+.nav a[href="#/career"] { --nc: var(--sec-career); }
+.nav a svg { color: color-mix(in srgb, var(--nc) 75%, var(--muted)); }
+.nav a[aria-current="page"] svg { color: var(--nc); }
+.nav a[aria-current="page"] { color: var(--text); position: relative; }
+.nav a[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--nc); }
+@media (min-width: 960px) { .nav a[aria-current="page"]::before { top: 20%; bottom: 20%; left: 0; right: auto; width: 3px; height: auto; border-radius: 0 3px 3px 0; } }
+
+/* Weekend stepper: current step in the weekend colour */
+.stepper .s.now { border-color: var(--sec-weekend); }
+
+/* Factory: each development area has its own colour */
+.area-aero { --c: var(--area-aero); } .area-efficiency { --c: var(--area-efficiency); } .area-power { --c: var(--area-power); }
+.area-chassis { --c: var(--area-chassis); } .area-tyres { --c: var(--area-tyres); } .area-reliability { --c: var(--area-reliability); } .area-future { --c: var(--area-future); }
+.area-card { border-left: 4px solid var(--c); }
+.area-card .t { color: var(--c); }
+.area-card[aria-pressed="true"] { border-color: var(--c); box-shadow: inset 0 0 0 1px var(--c); background: color-mix(in srgb, var(--c) 8%, var(--surface)); }
+.proj[class*="area-"] { border-left: 4px solid var(--c); }
+.proj[class*="area-"] .progress i { background: var(--c); }
+
+/* Help topic chips */
+.hc-start { --c: var(--sec-home); } .hc-weekend { --c: var(--sec-weekend); } .hc-race { --c: #FF3D5A; } .hc-replay { --c: var(--col-car); }
+.hc-factory { --c: var(--sec-factory); } .hc-team { --c: var(--sec-team); } .hc-breaking { --c: var(--area-future); } .hc-career { --c: var(--sec-career); }
+.help-toc .chip[class*="hc-"] { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 10%, var(--surface)); }
+.level i.on { background: var(--col-facilities); }

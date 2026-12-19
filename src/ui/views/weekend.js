@@ -201,7 +201,7 @@ function practiceResults(s) {
   const ins = s.insights;
   const k = ins.knowledge;
   const me = myTeam();
-  const kbar = (label, v, key) => `<div class="attr"><span>${label}</span><span class="num" style="text-align:right">${Math.round(v * 100)}%</span><div class="bar ${v > 0.75 ? 'good' : v > 0.4 ? '' : 'warn'}"><i style="width:${Math.max(3, v * 100)}%"></i></div><span class="muted attr-help">${KNOW_HELP[key]}</span></div>`;
+  const kbar = (label, v, key) => `<div class="attr c-${key.toLowerCase()}"><span class="dot-k">${label}</span><span class="num" style="text-align:right">${Math.round(v * 100)}%</span><div class="bar"><i style="width:${Math.max(3, v * 100)}%"></i></div><span class="muted attr-help">${KNOW_HELP[key]}</span></div>`;
   return `
   ${coach('readout', 'Reading the practice data', 'The <b>bars</b> show how much your engineers know. More knowledge means a faster car and better forecasts. <b>Expected competitiveness</b> is each team\'s gap per lap to the fastest team: race pace is on heavy fuel, one lap is for qualifying. Ignore the <b>timesheet</b> order: teams run different fuel loads.')}
   <div class="grid two">
