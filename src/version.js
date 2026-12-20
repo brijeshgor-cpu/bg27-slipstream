@@ -1,6 +1,6 @@
 // App version and release date shown in the footer of every page (and Settings). Bump both with
 // each release, together with "version" in package.json.
-export const APP_VERSION = '1.16.0';
+export const APP_VERSION = '1.16.1';
 export const APP_UPDATED = '2026-12-20';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];

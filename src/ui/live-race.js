@@ -284,8 +284,8 @@ function buildDom() {
         <div class="rp-box">
         <div class="rp rp-map"><div class="map-lead" data-maplead></div>${circuitSvg(c.circuit, { id: 'live-map' })}</div>
         <div class="rp rp-timing"><table class="timing">
-          <thead><tr><th></th><th>Driver</th><th class="r hide-s">Gap</th><th class="r" title="Gap to the car in front">Int</th><th class="r">Tyre</th><th class="r" title="Laps on these tyres">Age</th></tr></thead><tbody data-timing></tbody></table>
-          <p class="muted" style="font-size:12px;margin:8px 6px 4px">Int: gap to the car in front. <span class="hide-s-inline">Gap: behind the leader. </span>Age: laps on the current tyres.</p></div>
+          <thead><tr><th></th><th>Driver</th><th class="r hide-s">Gap</th><th class="r" title="Gap to the car in front">Int</th><th class="r">Tyre</th><th class="r" title="Laps on these tyres">Age</th><th class="r" title="Tyre life left">Life</th></tr></thead><tbody data-timing></tbody></table>
+          <p class="muted" style="font-size:12px;margin:8px 6px 4px">Int: gap to the car in front. <span class="hide-s-inline">Gap: behind the leader. </span>Age: laps on the current tyres. Life: tyre life left (amber below 25%, red when past their best).</p></div>
         <div class="rp rp-feed"><div class="feed" data-feed></div></div>
         <div class="rp rp-orders" data-orders></div>
         </div>
@@ -348,8 +348,8 @@ function renderPanels(force) {
     return `<tr class="${me ? 'me' : ''}"><td style="width:24px"><b class="tp${x.pos <= 3 ? ` p${x.pos}` : ''}">${x.pos}</b></td>
       <td class="code">${teamDot({ color: c.drivers[x.id].color })}${esc(x.id)}${x.pitted ? ' <span class="badge">PIT</span>' : ''}${pend ? ' <span class="badge red">BOX</span>' : ''}${x.penalty ? ` <span class="badge bad">+${x.penalty}s</span>` : ''}${fl && fl.id === x.id && snap.lap > 1 ? ' <span class="badge fl" title="Fastest lap">FL</span>' : ''}</td>
       <td class="r hide-s">${gap}</td><td class="r ${close ? 'close' : ''}">${int}</td>
-      <td class="r">${tyre(x.compound)}</td><td class="r muted" style="width:26px">${x.tyreAge}</td></tr>`;
-  }).join('') + out.map((x) => `<tr class="out ${c.players.includes(x.id) ? 'me' : ''}"><td>—</td><td class="code">${esc(x.id)}</td><td class="r hide-s">OUT</td><td class="r">${esc(x.reason ?? '')}</td><td></td><td></td></tr>`).join('');
+      <td class="r">${tyre(x.compound)}</td><td class="r muted" style="width:26px">${x.tyreAge}</td>${lifeCell(x.wear)}</tr>`;
+  }).join('') + out.map((x) => `<tr class="out ${c.players.includes(x.id) ? 'me' : ''}"><td>—</td><td class="code">${esc(x.id)}</td><td class="r hide-s">OUT</td><td class="r">${esc(x.reason ?? '')}</td><td></td><td></td><td></td></tr>`).join('');
 
   // Driver cards
   const cards = q('[data-drivers]');
@@ -445,6 +445,13 @@ function driverCard(c, snap, id) {
       <button class="btn small primary" data-live="box" data-driver="${id}" ${c.done || snap.lap >= c.totalLaps - 1 ? 'disabled' : ''}>Box</button></span>`}
     </div>
   </section>`;
+}
+
+/** Timing table cell: tyre life left as a small bar and %. */
+function lifeCell(wear = 0) {
+  const left = Math.max(0, 1 - wear);
+  const cls = wear > 1 ? 'bad' : wear > 0.75 ? 'warn' : 'good';
+  return `<td class="r life ${cls}" title="${Math.round(left * 100)}% of tyre life left"><span class="tw-bar ${cls}"><i style="width:${Math.round(left * 100)}%"></i></span><b class="${cls}-t">${wear > 1 ? 'Worn' : `${Math.round(left * 100)}%`}</b></td>`;
 }
 
 /** Tyre health: compound, laps on the set, life left and roughly how many laps that is. */
