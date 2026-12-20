@@ -860,3 +860,13 @@ main:has(.race-screen) { padding-top: 10px; padding-bottom: 8px; }
 .np-pct.good { background: var(--good); color: #fff; } .np-pct.bad { background: var(--bad); color: #fff; }
 .np-row.area-aero { --area-c: var(--area-aero); } .np-row.area-efficiency { --area-c: var(--area-efficiency); } .np-row.area-power { --area-c: var(--area-power); }
 .np-row.area-chassis { --area-c: var(--area-chassis); } .np-row.area-tyres { --area-c: var(--area-tyres); } .np-row.area-reliability { --area-c: var(--area-reliability); } .np-row.area-future { --area-c: var(--area-future); }
+/* Tyre health row on the race driver cards */
+.dc-tyres { display: flex; align-items: center; gap: 6px; font-size: 12.5px; white-space: nowrap; min-width: 0; }
+.dc-tyres > span:nth-child(2) { font-weight: 650; }
+.dc-tyres .tw-bar { flex: 1; min-width: 40px; max-width: 110px; height: 7px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
+.dc-tyres .tw-bar i { display: block; height: 100%; border-radius: 4px; background: var(--good); }
+.dc-tyres .tw-bar.warn i { background: var(--warn); } .dc-tyres .tw-bar.bad i { background: var(--bad); }
+.dc-tyres .muted { overflow: hidden; text-overflow: ellipsis; }
+.dc-tw-alert { color: #fff; background: var(--bad); border-radius: 5px; padding: 0 6px; font-size: 11.5px; }
+.dc-out { padding: 6px 10px; }
+.dc-out .dc-head .p { color: var(--muted); font-size: 18px; }

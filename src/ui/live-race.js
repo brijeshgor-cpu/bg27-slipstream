@@ -384,7 +384,7 @@ function driverCard(c, snap, id) {
   const x = snap.cars.find((y) => y.id === id);
   const d = c.drivers[id];
   if (!x || x.status !== 'running') {
-    return `<section class="section driver-card"><div class="head"><span class="p">OUT</span><b>${esc(d.name)}</b></div><span class="muted">${esc(x?.reason ?? '')}</span></section>`;
+    return `<section class="section dc dc-out" style="--team:${esc(d.color)}"><div class="dc-head"><span class="p">OUT</span><span class="nm"><b>${esc(sur(c, id))}</b><span class="muted">${esc(x?.reason ?? 'retired')}</span></span></div></section>`;
   }
   const running = snap.cars.filter((y) => y.status === 'running');
   const ahead = running[x.pos - 2];
@@ -413,7 +413,6 @@ function driverCard(c, snap, id) {
       : `<b class="num">${g.now.toFixed(1)}s</b>`;
     return `<b>${esc(sur(c, other.id))}</b> ${gap}${trend}`;
   };
-  const wcls = wear > 1 ? 'bad' : wear > 0.75 ? 'warn' : 'good';
   const toGo = nextLap ? Math.max(0, nextLap - snap.lap) : 0;
   // Safety car / VSC: a stop is cheaper. Where would the car rejoin if it boxed this lap?
   let scRow = '';
@@ -432,14 +431,13 @@ function driverCard(c, snap, id) {
   return `<section class="section driver-card dc" style="--team:${esc(d.color)}">
     <div class="dc-head"><span class="p">P${x.pos}</span>
       <span class="nm"><b title="${esc(d.name)}">${esc(sur(c, id))}</b>${x.grid && x.grid !== x.pos ? `<span class="dc-gain ${x.grid > x.pos ? 'good-t' : 'bad-t'}" title="Started P${x.grid}">${x.grid > x.pos ? '▲' : '▼'}${Math.abs(x.grid - x.pos)}</span>` : ''}<span class="muted" title="Last lap">${lapTime(x.lastLap || null)}</span></span>
-      <span class="dc-tyre-mini" title="${COMPOUNDS[x.compound].name}, ${x.tyreAge} laps old, ${Math.round(wear * 100)}% of tyre life used">${tyre(x.compound)}<span class="age">${x.tyreAge}L</span>
-        <span class="wbar ${wcls}"><i style="width:${Math.min(100, wear * 100)}%"></i></span><b class="${wcls}-t">${Math.round(wear * 100)}%</b></span></div>
-    ${wear > 1 ? '<div class="dc-alert">Tyres past their best: pit soon</div>' : ''}
+    </div>
+    ${tyreRow(x, wear)}
     <div class="dc-rel">
       <div><span class="dc-k ahead" title="Car ahead">▲</span>${rel(ahead, true)}</div>
       <div><span class="dc-k behind" title="Car behind">▼</span>${rel(behind, false)}</div>
     </div>
-    <div class="seg dc-pace">${[['auto', 'Auto'], ['push', 'Push'], ['balanced', 'Normal'], ['conserve', 'Save']].map(([m, l]) => `<button class="mode-${m}" data-live="mode" data-driver="${id}" data-arg="${m}" aria-pressed="${cmdMode === m}" title="${MODE_HELP[m]}">${l}</button>`).join('')}</div>
+    ${scRow ? '' : `<div class="seg dc-pace">${[['auto', 'Auto'], ['push', 'Push'], ['balanced', 'Normal'], ['conserve', 'Save']].map(([m, l]) => `<button class="mode-${m}" data-live="mode" data-driver="${id}" data-arg="${m}" aria-pressed="${cmdMode === m}" title="${MODE_HELP[m]}">${l}</button>`).join('')}</div>`}
     ${scRow}
     <div class="dc-pit">
       <span class="pl">${pitInfo}</span>
@@ -447,6 +445,19 @@ function driverCard(c, snap, id) {
       <button class="btn small primary" data-live="box" data-driver="${id}" ${c.done || snap.lap >= c.totalLaps - 1 ? 'disabled' : ''}>Box</button></span>`}
     </div>
   </section>`;
+}
+
+/** Tyre health: compound, laps on the set, life left and roughly how many laps that is. */
+function tyreRow(x, wear) {
+  const left = Math.max(0, 1 - wear);
+  const cls = wear > 1 ? 'bad' : wear > 0.75 ? 'warn' : 'good';
+  const perLap = x.tyreAge > 0 ? wear / x.tyreAge : 0;
+  const more = perLap > 0 ? Math.floor(left / perLap) : null;
+  const tail = wear > 1 ? '<b class="dc-tw-alert">Past their best: pit soon</b>'
+    : `<b class="${cls}-t">${Math.round(left * 100)}% left</b>${more != null && x.tyreAge >= 2 ? `<span class="muted"> · ~${more} lap${more === 1 ? '' : 's'} more</span>` : ''}`;
+  return `<div class="dc-tyres" title="${COMPOUNDS[x.compound].name} tyres: ${x.tyreAge} laps old, ${Math.round(Math.min(wear, 1.3) * 100)}% of their life used">
+    ${tyre(x.compound)}<span>${COMPOUNDS[x.compound].name} · ${x.tyreAge} lap${x.tyreAge === 1 ? '' : 's'}</span>
+    <span class="tw-bar ${cls}"><i style="width:${Math.round(left * 100)}%"></i></span>${tail}</div>`;
 }
 
 function teamOrdersCard(c, snap) {
