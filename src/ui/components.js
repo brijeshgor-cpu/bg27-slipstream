@@ -74,10 +74,10 @@ export function lineChart(series, { w = 600, h = 220, xMax, yMin, yMax, invertY 
   return `<svg class="chart" viewBox="0 0 ${w} ${h}">${ticks}${lines}<text x="${pad.l}" y="${h - 4}">Lap 1</text><text x="${w - pad.r - 30}" y="${h - 4}">Lap ${xMax}</text></svg>`;
 }
 
-export function attrBar(label, v, { max = 100, min = 60 } = {}) {
+export function attrBar(label, v, { max = 100, min = 60, note = '' } = {}) {
   const pct = Math.max(2, Math.min(100, ((v - min) / (max - min)) * 100));
   const cls = v >= 88 ? 'good' : v >= 80 ? '' : v >= 74 ? 'warn' : 'bad';
-  return `<div class="attr"><span>${esc(label)}</span><span class="r num" style="text-align:right">${Math.round(v)}</span><div class="bar ${cls}"><i style="width:${pct}%"></i></div></div>`;
+  return `<div class="attr"><span>${esc(label)}${note}</span><span class="r num" style="text-align:right">${Math.round(v)}</span><div class="bar ${cls}"><i style="width:${pct}%"></i></div></div>`;
 }
 
 export function teamDot(team) {

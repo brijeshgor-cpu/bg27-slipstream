@@ -9,6 +9,8 @@ import { render as renderApp } from '../app.js';
 import { carCircuitScore } from '../../sim/performance.js';
 import { normaliseRecord } from '../../career/season.js';
 import { trackFitCard } from '../track-fit-card.js';
+import { freshParts } from '../parts.js';
+import { AREAS, SIZES } from '../../career/development.js';
 import { openArea } from './factory.js';
 import { navigate } from '../app.js';
 
@@ -180,6 +182,21 @@ export function render() {
   </div>`;
 }
 
+const PART_LABEL = {
+  downforce: 'Downforce', aero: 'Aero efficiency', topSpeed: 'Low drag', power: 'Power unit', mechGrip: 'Mechanical grip',
+  braking: 'Braking', tyreMgmt: 'Tyre management', reliability: 'Reliability', cooling: 'Cooling', future: 'Next-year research',
+};
+
+/** Parts that reached the car after the last race. */
+function newParts(ts) {
+  const fresh = freshParts(ts);
+  if (!fresh.length) return '';
+  const sign = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`;
+  return `<a class="notice notice-parts" href="#/factory"><b>New parts fitted to the car</b>
+    ${fresh.map((e) => `<span class="np-row area-${e.area}"><b>${esc(AREAS[e.area].label)} · ${esc(SIZES[e.size].label.toLowerCase())}</b> <span class="np-pct ${e.factor >= 1.1 ? 'good' : e.factor >= 0.85 ? '' : 'bad'}">${Math.round(e.factor * 100)}% of target</span><br>${Object.entries(e.gains).filter(([, v]) => Math.abs(v) >= 0.05).map(([k, v]) => `<span class="${v < 0 ? 'bad-t' : 'good-t'}">${PART_LABEL[k] ?? k} ${sign(v)}</span>`).join(' · ')}</span>`).join('')}
+    <span class="muted" style="font-size:12px">Active from this race. See the Factory →</span></a>`;
+}
+
 function management(c, t) {
   const ts = teamState(c.world, t.id);
   const capM = cap(getWorld().regs);
@@ -194,6 +211,7 @@ function management(c, t) {
     ${boardCard(c, ts, { compact: true })}
     ${(ts.temp ?? []).map((e) => `<div class="notice">${esc(e.label)} (until after race ${e.until.round}).</div>`).join('')}
     ${researchOpen(c.world, c.season) ? `<div class="notice">New regulations arrive next season. Research for the new car is open in the Factory${ts.eraBank ? ` (banked so far: ${ts.eraBank.toFixed(1)})` : ''}.</div>` : ''}
+    ${newParts(ts)}
     ${!ts.projects.length ? '<a class="notice notice-factory" href="#/factory">No development running. Start a project in the Factory →</a>' : ''}
     ${low.map((d) => `<div class="notice bad">${esc(d.name)} is unhappy (morale ${Math.round(d.morale)}).</div>`).join('')}
   </section>`;

@@ -846,3 +846,17 @@ main:has(.race-screen) { padding-top: 10px; padding-bottom: 8px; }
 .race-screen .dc-sc > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .race-screen .dc-sc .btn.small { min-height: 26px; padding: 0 8px; flex: none; }
 .race-hud .flag-banner { padding: 2px 10px; font-size: 12px; }
+
+/* ================================================================ Parts: when they reach the car */
+.fit-when { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.fit-when .nyet { font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: var(--warn); border-radius: 5px; padding: 1px 6px; }
+:root[data-theme="light"] .fit-when .nyet { color: #fff; }
+.new-chip { display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 800; color: #fff; background: var(--good); border-radius: 5px; padding: 0 5px; vertical-align: 1px; }
+.new-chip.neg { background: var(--bad); }
+.notice-parts { display: grid; gap: 6px; text-decoration: none; color: var(--text); border: 1px solid var(--good); background: color-mix(in srgb, var(--good) 12%, var(--surface)); }
+.notice-parts > b { color: var(--good); }
+.np-row { font-size: 13px; line-height: 1.45; padding-left: 8px; border-left: 3px solid var(--area-c, var(--good)); }
+.np-pct { font-size: 11px; font-weight: 800; border-radius: 5px; padding: 0 5px; background: var(--surface-2); }
+.np-pct.good { background: var(--good); color: #fff; } .np-pct.bad { background: var(--bad); color: #fff; }
+.np-row.area-aero { --area-c: var(--area-aero); } .np-row.area-efficiency { --area-c: var(--area-efficiency); } .np-row.area-power { --area-c: var(--area-power); }
+.np-row.area-chassis { --area-c: var(--area-chassis); } .np-row.area-tyres { --area-c: var(--area-tyres); } .np-row.area-reliability { --area-c: var(--area-reliability); } .np-row.area-future { --area-c: var(--area-future); }

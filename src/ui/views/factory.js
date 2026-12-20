@@ -11,6 +11,7 @@ import { startProject, cancelProject, startUpgrade } from '../../career/manager.
 import { stakes, devBudget } from '../../career/ai.js';
 import { teamDrivers } from '../../career/world.js';
 import { researchOpen, BANK_VALUE } from '../../career/eras.js';
+import { fittedAfter, freshParts, partsTotals } from '../parts.js';
 
 const ui = { area: null, msg: null, focus: false };
 
@@ -54,6 +55,14 @@ export function render() {
   const slots = capacity(ts);
   const msg = ui.msg;
   ui.msg = null; // shown once
+  const fresh = freshParts(ts, c);
+  const newGain = partsTotals(fresh);
+  const newNote = (k) => (newGain[k] ? ` <span class="new-chip ${newGain[k] < 0 ? 'neg' : ''}" title="Changed by parts fitted after the last race">${delta(newGain[k])} new</span>` : '');
+  const fitLine = (p) => {
+    const f = fittedAfter(p, c);
+    const r = f.ready;
+    return `<div class="fit-when"><span class="nyet">Not on the car yet</span> Ready for Round ${r.round}${r.name ? ` (${esc(r.name)})` : ''}${r.season !== c.season ? ` of season ${r.season}` : ''}</div>`;
+  };
 
   return `<div class="stack">
     <div><div class="eyebrow">Factory</div><h1>${esc(t.name)} car</h1><p class="muted" style="margin:0">${esc(t.philosophy ?? '')}</p></div>
@@ -77,6 +86,7 @@ export function render() {
         <div class="row between"><b>${esc(AREAS[p.area].label)} · ${esc(SIZES[p.size].label)}</b><span class="muted" style="font-size:13px">${p.roundsLeft} race${p.roundsLeft === 1 ? '' : 's'} to go</span></div>
         <div class="progress"><i style="width:${(1 - p.roundsLeft / p.rounds) * 100}%"></i></div>
         <div class="gains">${gainChips(p.expected, p.spread)}</div>
+        ${fitLine(p)}
         <div class="row between"><span class="muted" style="font-size:12px">Cost ${money(p.cost)} (spent)</span><button class="btn small ghost" data-act="cancel" data-arg="${p.uid}">Cancel</button></div>
       </div>`).join('') : '<p class="muted" style="margin:0">No projects running. Every race without development is a race your rivals gain on you.</p>'}
       ${off ? '<div class="notice">Development resumes when the new season starts (the cost cap resets then).</div>' : newProject(ts, regs, ts.projects.length >= slots)}
@@ -96,7 +106,7 @@ export function render() {
 
     <div class="grid two">
       <section class="section stack car-attrs" style="gap:10px"><h3>Car characteristics</h3>
-        ${Object.entries(ATTR_LABEL).filter(([k]) => Number.isFinite(t.car[k])).map(([k, l]) => `<div class="area-${ATTR_AREA[k]}">${attrBar(l, t.car[k])}</div>`).join('')}
+        ${Object.entries(ATTR_LABEL).filter(([k]) => Number.isFinite(t.car[k])).map(([k, l]) => `<div class="area-${ATTR_AREA[k]}">${attrBar(l, t.car[k], { note: newNote(k) })}</div>`).join('')}
         <p class="muted" style="font-size:12px;margin:0">Colours match the Factory project that improves each one. Gains shrink as an attribute nears the technical limit, so a car far behind develops faster per dollar.</p>
       </section>
       <section class="section"><h3>Expected pace at ${esc(next.name)}</h3>

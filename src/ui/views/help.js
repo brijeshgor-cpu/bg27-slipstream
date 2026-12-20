@@ -55,6 +55,7 @@ const SECTIONS = [
     body: `<p>Start projects to improve aero, power unit, chassis or reliability. Each project costs money and wind-tunnel time and takes some races to deliver. Results can come in better or worse than the estimate.</p>`,
     tips: [
       'Home shows <b>this track vs our car</b>: how much of the lap is fast corners, slow corners, straights and braking, our rank of 10 in each, and time gained or lost per lap. Tap the button under it to open the Factory area that fixes the weakest one.',
+      'Parts are <b>not on the car</b> until a project finishes: each card says which race it is ready for. When parts arrive, Home shows <b>New parts fitted</b> with what you actually got, and the car ratings show a green <b>new</b> marker until the next race.',
       'Spending is limited by the <b>cost cap</b>. Going over is fined at twice the overspend and costs aero testing next year.',
       'Small projects deliver steadily. Big ones are riskier but can change your season.',
       'Better <b>facilities</b> make every later project deliver more, and a bigger factory runs more projects at once. Build them early: the payoff takes years.',
