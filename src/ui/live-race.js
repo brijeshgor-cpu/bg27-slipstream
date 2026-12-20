@@ -181,14 +181,14 @@ function flushEvents(c) {
   }
 }
 
-function eventHtml(c, e) {
+function eventHtml(c, e, { compact = false } = {}) {
   const cls = e.type === 'engineer' ? 'eng' : ['race_control', 'penalty', 'safety_car', 'vsc', 'red_flag', 'safety_car_in', 'vsc_end'].includes(e.type) ? 'rc' : '';
   const mine = c.players.includes(e.car);
   const idx = c.events.indexOf(e);
-  const accept = e.type === 'engineer' && e.compound && mine && !e.handled && !c.done
+  const accept = !compact && e.type === 'engineer' && e.compound && mine && !e.handled && !c.done
     ? `<div class="actions"><button class="btn small primary" data-live="accept" data-ev="${idx}" data-driver="${e.car}" data-arg="${e.compound}">Box for ${COMPOUNDS[e.compound].name}</button><button class="btn small ghost" data-live="dismiss" data-ev="${idx}">Stay out</button></div>` : '';
   const tag = EV_TAG[e.type] ?? (e.type === 'incident' && e.kind ? 'INCIDENT' : null);
-  return `<div class="ev ${cls} t-${e.type} ${e.significant || mine ? 'sig' : ''} ${mine ? 'mine' : ''}" data-evi="${idx}"><span class="l">L${e.lap}</span><span>${tag ? `<span class="evtag">${tag}</span>` : ''}<span class="m">${esc(e.message)}</span>${e.quote ? `<span class="radio-q">${esc(e.quote)}</span>` : ''}${e.facts?.length ? `<span class="radio-f">${e.facts.map((f) => `<span>${esc(f)}</span>`).join('')}</span>` : ''}${accept}</span></div>`;
+  return `<div class="ev ${cls} t-${e.type} ${e.significant || mine ? 'sig' : ''} ${mine ? 'mine' : ''}" data-evi="${idx}"><span class="l">L${e.lap}</span><span>${tag ? `<span class="evtag">${tag}</span>` : ''}<span class="m">${esc(e.message)}</span>${e.quote ? `<span class="radio-q">${esc(e.quote)}</span>` : ''}${e.facts?.length && !compact ? `<span class="radio-f">${e.facts.map((f) => `<span>${esc(f)}</span>`).join('')}</span>` : ''}${accept}</span></div>`;
 }
 
 const EV_TAG = {
@@ -205,11 +205,20 @@ function tickerWorthy(c, e) {
 }
 
 /** The news strip in the top bar: the latest message that matters (tap for all messages). */
+/** Track tab: the latest race events in full, newest first, beside the map. */
+function renderMapFeed(c) {
+  const el = c.host?.querySelector('[data-mapfeed]');
+  if (!el) return;
+  const list = c.events.slice(0, c.flushed).filter((e) => tickerWorthy(c, e)).slice(-8).reverse();
+  el.innerHTML = list.length ? list.map((e) => eventHtml(c, e, { compact: true })).join('') : '<p class="muted">What happens in the race appears here.</p>';
+}
+
 function renderTicker(c, fresh = false) {
   const el = c.host?.querySelector('[data-ticker]');
   if (!el) return;
   const list = c.events.slice(0, c.flushed).filter((e) => tickerWorthy(c, e)).slice(-1);
   if (!list.length) { el.innerHTML = '<div class="ev muted"><span class="l"></span><span class="m">News from the race appears here.</span></div>'; return; }
+  renderMapFeed(c);
   el.innerHTML = list.map((e, i) => eventHtml(c, e).replace('class="ev ', `class="ev ${i ? 'old ' : ''}${!i && fresh && (involvesMe(c, e) || BIG.includes(e.type)) ? 'hot ' : ''}`)).join('');
   fitPanel(c);
 }
@@ -282,7 +291,8 @@ function buildDom() {
       <section class="section race-panel" data-panel="${c.panel}">
         <div class="seg panel-tabs" role="tablist">${tab('map', 'Track')}${tab('timing', 'Timing')}${tab('feed', 'Radio')}${tab('orders', 'Orders')}</div>
         <div class="rp-box">
-        <div class="rp rp-map"><div class="map-lead" data-maplead></div>${circuitSvg(c.circuit, { id: 'live-map' })}</div>
+        <div class="rp rp-map"><div class="map-side">${circuitSvg(c.circuit, { id: 'live-map' })}</div>
+          <div class="map-news"><div class="map-lead" data-maplead></div><div class="map-feed" data-mapfeed aria-live="polite"></div></div></div>
         <div class="rp rp-timing"><table class="timing">
           <thead><tr><th></th><th>Driver</th><th class="r hide-s">Gap</th><th class="r" title="Gap to the car in front">Int</th><th class="r">Tyre</th><th class="r" title="Laps on these tyres">Age</th><th class="r" title="Tyre life left">Life</th></tr></thead><tbody data-timing></tbody></table>
           <p class="muted" style="font-size:12px;margin:8px 6px 4px">Int: gap to the car in front. <span class="hide-s-inline">Gap: behind the leader. </span>Age: laps on the current tyres. Life: tyre life left (amber below 25%, red when past their best).</p></div>
@@ -335,7 +345,7 @@ function renderPanels(force) {
   if (ld) {
     const second = running[1];
     const mine = c.players.includes(ld.id);
-    q('[data-maplead]').innerHTML = `<span class="ml-k">Leader</span> ${teamDot({ color: c.drivers[ld.id].color })}<b class="${mine ? 'accent' : ''}">${esc(c.drivers[ld.id].name)}</b>${second && snap.lap > 0 ? ` <span class="muted">${second.lapsDown ? `a lap+ clear` : `${second.gap.toFixed(1)}s ahead of ${esc(sur(c, second.id))}`}</span>` : ''}`;
+    q('[data-maplead]').innerHTML = `<span class="ml-k">P1</span> ${teamDot({ color: c.drivers[ld.id].color })}<b class="${mine ? 'accent' : ''}" title="Race leader">${esc(sur(c, ld.id))}</b>${second && snap.lap > 0 ? ` <span class="muted" title="Gap to ${esc(c.drivers[second.id].name)} in P2">${second.lapsDown ? '+1 lap' : `+${second.gap.toFixed(1)}s`}</span>` : ''}`;
   }
   const out = snap.cars.filter((x) => x.status !== 'running' && (c.dnfT[x.id] ?? 0) <= c.tau);
   const fl = running.reduce((m, y) => (y.bestLap && (!m || y.bestLap < m.bestLap) ? y : m), null);
