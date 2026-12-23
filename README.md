@@ -17,3 +17,7 @@ node tools/make-help-shots.mjs   # refresh the Help guide screenshots (server ru
 
 - Design, architecture, engine, validation and roadmap: [`docs/DESIGN.md`](docs/DESIGN.md)
 - Latest validation report: [`reports/validation-latest.md`](reports/validation-latest.md)
+
+## Licence
+
+Copyright (c) 2026 BG Studios. All rights reserved. The code is public only so GitHub Pages can serve the game; it may not be copied, modified, redistributed or reused. See [`LICENSE`](LICENSE).

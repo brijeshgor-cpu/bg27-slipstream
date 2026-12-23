@@ -85,7 +85,7 @@ export function render() {
   const name = route();
   if (!state.career) {
     current = name === 'help' ? help : onboarding;
-    root.innerHTML = `<div class="shell" style="padding-bottom:0"><header class="topbar"><div class="brand">SLIP<b>STREAM</b></div><div class="spacer"></div>${topActions(name)}</header><main id="main">${current.render()}</main><footer class="app-foot">Slipstream v${APP_VERSION} · Updated ${updatedLabel()}</footer></div>`;
+    root.innerHTML = `<div class="shell" style="padding-bottom:0"><header class="topbar"><div class="brand">SLIP<b>STREAM</b></div><div class="spacer"></div>${topActions(name)}</header><main id="main">${current.render()}</main><footer class="app-foot">Slipstream v${APP_VERSION} · Updated ${updatedLabel()} · © 2026 BG Studios. All rights reserved.</footer></div>`;
     current.mount?.(document.getElementById('main'));
     window.scrollTo(0, 0);
     return;
@@ -101,7 +101,7 @@ export function render() {
     </header>
     <nav class="nav" aria-label="Primary">${SECTIONS.map(([id, label]) => `<a href="#/${id}" ${id === name ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${label}</span></a>`).join('')}</nav>
     <main id="main">${view.render()}</main>
-    <footer class="app-foot">Slipstream v${APP_VERSION} · Updated ${updatedLabel()}</footer>
+    <footer class="app-foot">Slipstream v${APP_VERSION} · Updated ${updatedLabel()} · © 2026 BG Studios. All rights reserved.</footer>
   </div>`;
   view.mount?.(document.getElementById('main'));
   window.scrollTo(0, 0);
